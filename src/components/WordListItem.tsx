@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   textBlock: { flex: 1, gap: 2 },
-  word: { fontSize: 17, fontWeight: '600', textTransform: 'capitalize' },
+  word: { fontSize: 17, fontWeight: '600' },
   definition: { fontSize: 14 },
   partOfSpeech: { fontSize: 12, fontStyle: 'italic' },
 });

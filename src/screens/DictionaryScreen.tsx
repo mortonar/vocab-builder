@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
   lookupButtonText: { fontSize: 16, fontWeight: '600' },
   spinner: { marginTop: Spacing.four },
   resultCard: { borderRadius: 12, padding: Spacing.three, marginTop: Spacing.three, gap: Spacing.two },
-  resultWord: { fontSize: 22, fontWeight: '700', textTransform: 'capitalize' },
+  resultWord: { fontSize: 22, fontWeight: '700' },
   resultPartOfSpeech: { fontSize: 14, fontStyle: 'italic' },
   resultDefinition: { fontSize: 16, lineHeight: 22 },
   notFoundText: { fontSize: 15 },

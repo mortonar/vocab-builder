@@ -114,7 +114,7 @@ export function WordDetailScreen({ id }: WordDetailScreenProps) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: Spacing.four },
-  word: { fontSize: 28, fontWeight: '700', textTransform: 'capitalize' },
+  word: { fontSize: 28, fontWeight: '700' },
   partOfSpeech: { fontSize: 15, fontStyle: 'italic', marginTop: Spacing.half },
   definition: { fontSize: 18, marginTop: Spacing.three, lineHeight: 26 },
   editHint: { fontSize: 12, marginTop: Spacing.two },

@@ -88,5 +88,5 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   suggestionRow: { paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
-  suggestionText: { fontSize: 15, textTransform: 'capitalize' },
+  suggestionText: { fontSize: 15 },
 });
