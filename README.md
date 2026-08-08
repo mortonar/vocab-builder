@@ -1,56 +1,86 @@
-# Welcome to your Expo app 👋
+# Vocab Builder
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A personal vocabulary app built with [Expo](https://expo.dev) and [Expo Router](https://docs.expo.dev/router/introduction/).
+Look up words (via the [Free Dictionary API](https://dictionaryapi.dev/), with a manual-entry fallback),
+save them to your own word list, and review your definitions and quiz stats over time.
+Words are stored locally on-device (via `AsyncStorage`) — there's no backend.
 
-## Get started
+## Requirements
 
-1. Install dependencies
+- Node.js and npm
+- For native builds: Xcode (iOS) and/or Android Studio (Android)
 
-   ```bash
-   npm install
-   ```
+## Getting started
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Install dependencies:
 
 ```bash
-npm run reset-project
+npm install
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Start the dev server:
 
-### Other setup steps
+```bash
+npm start
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+This opens the Expo CLI, from which you can launch the app on an iOS simulator, an Android
+emulator, a physical device via the [Expo Go](https://expo.dev/go) app, or the web. You can also
+target a platform directly:
+
+```bash
+npm run ios       # iOS simulator
+npm run android   # Android emulator
+npm run web       # Browser, at http://localhost:8081
+```
+
+To reach the web build from another device (e.g. your phone) on the same network, start it bound
+to your LAN and use your machine's local IP instead of `localhost`:
+
+```bash
+npx expo start --web --host lan
+```
+
+## Testing
+
+Browser integration tests are written with [Playwright](https://playwright.dev/) and drive the
+web build end-to-end (dictionary lookup, adding words, persistence across reloads, deleting
+words). They start their own dev server automatically if one isn't already running.
+
+```bash
+npm run test:e2e
+```
+
+Useful variants:
+
+```bash
+npx playwright test --ui        # interactive test runner
+npx playwright test --headed    # watch it run in a real browser window
+```
+
+## Linting
+
+```bash
+npm run lint
+```
+
+## Project structure
+
+```
+src/
+  app/          Expo Router routes (file-based routing)
+  screens/      Screen components rendered by routes
+  components/   Shared UI components
+  store/        Zustand store (word list state + persistence)
+  services/     Dictionary API client, word-suggestion lookup
+  hooks/        Shared hooks (theme, debounce, etc.)
+  constants/    Theme tokens (colors, spacing, fonts)
+  types/        Shared TypeScript types
+  data/         Vendored word list used for typeahead suggestions
+e2e/            Playwright integration tests
+```
 
 ## Learn more
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- [Expo documentation](https://docs.expo.dev/)
+- [Expo Router documentation](https://docs.expo.dev/router/introduction/)
