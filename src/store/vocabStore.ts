@@ -20,9 +20,12 @@ interface AddWordInput {
 interface VocabState {
   words: Record<string, VocabWord>;
   hasHydrated: boolean;
+  lastDeleted: VocabWord | null;
   setHasHydrated: (value: boolean) => void;
   addWord: (input: AddWordInput) => { ok: true; id: string } | { ok: false; reason: 'duplicate' };
   removeWord: (id: string) => void;
+  undoDelete: () => void;
+  dismissDeleteUndo: () => void;
   updateWord: (id: string, updates: Partial<Pick<VocabWord, 'definition' | 'partOfSpeech'>>) => void;
   recordQuizResult: (id: string, wasCorrect: boolean) => void;
 }
@@ -58,6 +61,7 @@ export const useVocabStore = create<VocabState>()(
     (set, get) => ({
       words: Object.fromEntries(seedWords.map((entry) => [entry.id, entry])),
       hasHydrated: false,
+      lastDeleted: null,
       setHasHydrated: (value) => set({ hasHydrated: value }),
 
       addWord: ({ word, definition, partOfSpeech, phonetic, audioUrl, example, synonyms, antonyms, source }) => {
@@ -86,11 +90,24 @@ export const useVocabStore = create<VocabState>()(
 
       removeWord: (id) => {
         set((state) => {
+          const removed = state.words[id];
           const next = { ...state.words };
           delete next[id];
-          return { words: next };
+          return { words: next, lastDeleted: removed ?? state.lastDeleted };
         });
       },
+
+      undoDelete: () => {
+        set((state) => {
+          if (!state.lastDeleted) return state;
+          return {
+            words: { ...state.words, [state.lastDeleted.id]: state.lastDeleted },
+            lastDeleted: null,
+          };
+        });
+      },
+
+      dismissDeleteUndo: () => set({ lastDeleted: null }),
 
       updateWord: (id, updates) => {
         set((state) => {

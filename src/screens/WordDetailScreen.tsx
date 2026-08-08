@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { PlayAudioButton } from '@/components/PlayAudioButton';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -21,7 +20,6 @@ export function WordDetailScreen({ id }: WordDetailScreenProps) {
 
   const [isEditing, setIsEditing] = useState(false);
   const [draftDefinition, setDraftDefinition] = useState(word?.definition ?? '');
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   if (!word) {
     return (
@@ -110,25 +108,14 @@ export function WordDetailScreen({ id }: WordDetailScreenProps) {
       ) : null}
 
       <Pressable
-        onPress={() => setConfirmingDelete(true)}
+        onPress={() => {
+          removeWord(id);
+          router.back();
+        }}
         style={[styles.deleteButton, { backgroundColor: theme.backgroundElement }]}
       >
         <Text style={styles.deleteButtonText}>Delete word</Text>
       </Pressable>
-
-      <ConfirmDialog
-        visible={confirmingDelete}
-        title="Delete this word?"
-        message={`"${word.word}" will be removed from your vocab list.`}
-        confirmLabel="Delete"
-        destructive
-        onCancel={() => setConfirmingDelete(false)}
-        onConfirm={() => {
-          setConfirmingDelete(false);
-          removeWord(id);
-          router.back();
-        }}
-      />
     </ScrollView>
   );
 }

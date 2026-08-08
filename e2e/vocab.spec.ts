@@ -214,18 +214,35 @@ test.describe('Adding words', () => {
 });
 
 test.describe('Deleting words', () => {
-  test('deletes a word from the list', async ({ page }) => {
+  test('deletes a word from the list immediately, with an undo option', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText('ephemeral', { exact: true })).toBeVisible();
 
     await page.getByText('ephemeral', { exact: true }).click();
     await expect(page.getByText('Delete word', { exact: true })).toBeVisible();
-
     await page.getByText('Delete word', { exact: true }).click();
-    await expect(page.getByText('Delete this word?', { exact: true })).toBeVisible();
-    await page.getByText('Delete', { exact: true }).click();
 
     await expect(page.getByPlaceholder('Search your words')).toBeVisible();
     await expect(page.getByText('ephemeral', { exact: true })).not.toBeVisible();
+    await expect(page.getByTestId('undo-toast')).toBeVisible();
+    await expect(page.getByText('“ephemeral” deleted', { exact: true })).toBeVisible();
+  });
+
+  test('undo restores a deleted word with its original data', async ({ page }) => {
+    await page.goto('/');
+    await page.getByText('ephemeral', { exact: true }).click();
+    await page.getByText('Delete word', { exact: true }).click();
+    await expect(page.getByText('ephemeral', { exact: true })).not.toBeVisible();
+
+    await page.getByText('Undo', { exact: true }).click();
+
+    await expect(page.getByText('ephemeral', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('undo-toast')).not.toBeVisible();
+
+    // Restored word should still open normally with its original definition.
+    await page.getByText('ephemeral', { exact: true }).click();
+    await expect(
+      page.getByTestId('word-detail-screen').getByText('Lasting for a very short time.', { exact: true }),
+    ).toBeVisible();
   });
 });

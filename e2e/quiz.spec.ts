@@ -74,7 +74,7 @@ test.describe('Quiz setup', () => {
     await page.goto('/');
     await page.getByText('ephemeral', { exact: true }).click();
     await page.getByText('Delete word', { exact: true }).click();
-    await page.getByText('Delete', { exact: true }).click();
+    await expect(page.getByText('ephemeral', { exact: true })).not.toBeVisible();
 
     await page.goto('/quiz');
     await expect(page.getByText('Not enough words yet', { exact: true })).toBeVisible();
