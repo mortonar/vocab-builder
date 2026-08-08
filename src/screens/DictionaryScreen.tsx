@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
@@ -22,6 +22,7 @@ export function DictionaryScreen() {
   const [manualDefinition, setManualDefinition] = useState('');
   const [addedId, setAddedId] = useState<string | null>(null);
   const [duplicate, setDuplicate] = useState(false);
+  const latestRequestId = useRef(0);
 
   useEffect(() => {
     preloadWordList();
@@ -35,7 +36,11 @@ export function DictionaryScreen() {
     setAddedId(null);
     setDuplicate(false);
     setManualDefinition('');
+    const requestId = ++latestRequestId.current;
     const lookupResult = await lookupWord(trimmed);
+    // If a newer lookup started while this one was in flight, its response
+    // arriving out of order shouldn't clobber the newer request's result.
+    if (latestRequestId.current !== requestId) return;
     setResult(lookupResult);
     setPhase('result');
   }

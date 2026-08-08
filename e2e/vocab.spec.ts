@@ -56,6 +56,40 @@ test.describe('Dictionary lookup', () => {
     await expect(page.getByText('No dictionary definition found for "zzzznonword".')).toBeVisible();
     await expect(page.getByPlaceholder('Your definition')).toBeVisible();
   });
+
+  test('shows the most recently requested word even if an earlier lookup resolves later', async ({ page }) => {
+    const entries: Record<string, { partOfSpeech: string; definition: string; delayMs: number }> = {
+      aardvark: { partOfSpeech: 'noun', definition: 'A burrowing African mammal.', delayMs: 1000 },
+      bumblebee: { partOfSpeech: 'noun', definition: 'A large hairy bee.', delayMs: 0 },
+    };
+
+    await page.route('https://api.dictionaryapi.dev/**', async (route) => {
+      const requestedWord = decodeURIComponent(new URL(route.request().url()).pathname.split('/').pop() ?? '');
+      const entry = entries[requestedWord];
+      if (!entry) return route.fulfill({ status: 404 });
+      await new Promise((resolve) => setTimeout(resolve, entry.delayMs));
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify([
+          { word: requestedWord, meanings: [{ partOfSpeech: entry.partOfSpeech, definitions: [{ definition: entry.definition }] }] },
+        ]),
+      });
+    });
+
+    await page.goto('/dictionary');
+    // Start a slow lookup, then start a faster one before the first resolves.
+    await page.getByPlaceholder('Look up a word').fill('aardvark');
+    await page.getByText('Look up', { exact: true }).click();
+    await page.getByPlaceholder('Look up a word').fill('bumblebee');
+    await page.getByText('Look up', { exact: true }).click();
+
+    // Give the slow, stale "aardvark" response time to arrive after "bumblebee"'s.
+    await page.waitForTimeout(1200);
+
+    await expect(page.getByText('A large hairy bee.')).toBeVisible();
+    await expect(page.getByText('A burrowing African mammal.')).not.toBeVisible();
+  });
 });
 
 test.describe('Adding words', () => {
