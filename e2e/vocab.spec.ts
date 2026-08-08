@@ -213,6 +213,60 @@ test.describe('Adding words', () => {
   });
 });
 
+test.describe('Sorting the word list', () => {
+  test('defaults to alphabetical order', async ({ page }) => {
+    await addLookedUpWord(page, MOCK_WORD); // "serendipity" — sorts between the two seed words
+    await page.goto('/');
+
+    const ephemeralBox = await page.getByText('ephemeral', { exact: true }).boundingBox();
+    const serendipityBox = await page.getByText(MOCK_WORD, { exact: true }).boundingBox();
+    const ubiquitousBox = await page.getByText('ubiquitous', { exact: true }).boundingBox();
+    expect(ephemeralBox!.y).toBeLessThan(serendipityBox!.y);
+    expect(serendipityBox!.y).toBeLessThan(ubiquitousBox!.y);
+  });
+
+  test('sorts newest-first', async ({ page }) => {
+    await addLookedUpWord(page, MOCK_WORD);
+    await page.goto('/');
+    await page.getByText('Newest', { exact: true }).click();
+
+    const newestBox = await page.getByText(MOCK_WORD, { exact: true }).boundingBox();
+    const seedBox = await page.getByText('ephemeral', { exact: true }).boundingBox();
+    expect(newestBox!.y).toBeLessThan(seedBox!.y);
+  });
+
+  test('sorts words needing practice first', async ({ page }) => {
+    await page.goto('/quiz');
+    await page.getByText('Start quiz', { exact: true }).click();
+
+    // Deliberately mismatch "ephemeral" first so its recorded result is incorrect.
+    await page.getByTestId('quiz-words-column').getByText('ephemeral', { exact: true }).click();
+    await page
+      .getByTestId('quiz-definitions-column')
+      .getByText('Present, appearing, or found everywhere.', { exact: true })
+      .click();
+
+    // Now match both correctly.
+    await page.getByTestId('quiz-words-column').getByText('ephemeral', { exact: true }).click();
+    await page
+      .getByTestId('quiz-definitions-column')
+      .getByText('Lasting for a very short time.', { exact: true })
+      .click();
+    await page.getByTestId('quiz-words-column').getByText('ubiquitous', { exact: true }).click();
+    await page
+      .getByTestId('quiz-definitions-column')
+      .getByText('Present, appearing, or found everywhere.', { exact: true })
+      .click();
+
+    await page.getByText('Done', { exact: true }).click();
+    await page.getByText('Needs practice', { exact: true }).click();
+
+    const ephemeralBox = await page.getByText('ephemeral', { exact: true }).boundingBox();
+    const ubiquitousBox = await page.getByText('ubiquitous', { exact: true }).boundingBox();
+    expect(ephemeralBox!.y).toBeLessThan(ubiquitousBox!.y);
+  });
+});
+
 test.describe('Deleting words', () => {
   test('deletes a word from the list immediately, with an undo option', async ({ page }) => {
     await page.goto('/');

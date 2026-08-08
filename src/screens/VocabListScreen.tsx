@@ -8,17 +8,37 @@ import { WordListItem } from '@/components/WordListItem';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useVocabStore } from '@/store/vocabStore';
+import type { VocabWord } from '@/types/vocab';
+
+type SortMode = 'alpha' | 'newest' | 'practice';
+
+const SORT_OPTIONS: { mode: SortMode; label: string }[] = [
+  { mode: 'alpha', label: 'A–Z' },
+  { mode: 'newest', label: 'Newest' },
+  { mode: 'practice', label: 'Needs practice' },
+];
+
+// Lower means "needs more practice" — never-quizzed words rank ahead of any
+// quizzed word, however poorly it did, since they haven't been reviewed at all.
+function practiceScore(word: VocabWord): number {
+  const { correctCount, incorrectCount } = word.stats;
+  const total = correctCount + incorrectCount;
+  return total === 0 ? -1 : correctCount / total;
+}
 
 export function VocabListScreen() {
   const theme = useTheme();
   const router = useRouter();
   const words = useVocabStore((state) => state.words);
   const [query, setQuery] = useState('');
+  const [sortMode, setSortMode] = useState<SortMode>('alpha');
 
-  const sortedWords = useMemo(
-    () => Object.values(words).sort((a, b) => a.word.localeCompare(b.word)),
-    [words],
-  );
+  const sortedWords = useMemo(() => {
+    const all = Object.values(words);
+    if (sortMode === 'newest') return all.sort((a, b) => b.createdAt - a.createdAt);
+    if (sortMode === 'practice') return all.sort((a, b) => practiceScore(a) - practiceScore(b));
+    return all.sort((a, b) => a.word.localeCompare(b.word));
+  }, [words, sortMode]);
 
   const filteredWords = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -48,6 +68,23 @@ export function VocabListScreen() {
           <Text style={[styles.addButtonText, { color: theme.text }]}>+ Add</Text>
         </Pressable>
       </View>
+
+      {sortedWords.length > 0 ? (
+        <View style={styles.sortRow}>
+          {SORT_OPTIONS.map((option) => (
+            <Pressable
+              key={option.mode}
+              onPress={() => setSortMode(option.mode)}
+              style={[
+                styles.sortChip,
+                { backgroundColor: sortMode === option.mode ? theme.backgroundSelected : theme.backgroundElement },
+              ]}
+            >
+              <Text style={[styles.sortChipText, { color: theme.text }]}>{option.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
 
       {sortedWords.length === 0 ? (
         <EmptyState
@@ -83,5 +120,8 @@ const styles = StyleSheet.create({
   },
   addButton: { borderRadius: 10, paddingHorizontal: Spacing.three, justifyContent: 'center' },
   addButtonText: { fontSize: 16, fontWeight: '600' },
+  sortRow: { flexDirection: 'row', gap: Spacing.two, marginBottom: Spacing.three },
+  sortChip: { borderRadius: 8, paddingVertical: Spacing.one, paddingHorizontal: Spacing.two },
+  sortChipText: { fontSize: 13, fontWeight: '600' },
   listContent: { paddingBottom: Spacing.four },
 });
