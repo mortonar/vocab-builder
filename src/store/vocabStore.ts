@@ -1,0 +1,117 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+
+import type { VocabWord } from '@/types/vocab';
+import { generateId } from '@/utils/id';
+
+interface AddWordInput {
+  word: string;
+  definition: string;
+  partOfSpeech?: string;
+  source: VocabWord['source'];
+}
+
+interface VocabState {
+  words: Record<string, VocabWord>;
+  hasHydrated: boolean;
+  setHasHydrated: (value: boolean) => void;
+  addWord: (input: AddWordInput) => { ok: true; id: string } | { ok: false; reason: 'duplicate' };
+  removeWord: (id: string) => void;
+  updateWord: (id: string, updates: Partial<Pick<VocabWord, 'definition' | 'partOfSpeech'>>) => void;
+  recordQuizResult: (id: string, wasCorrect: boolean) => void;
+}
+
+const seedWords: VocabWord[] = [
+  {
+    id: generateId(),
+    word: 'ephemeral',
+    definition: 'Lasting for a very short time.',
+    partOfSpeech: 'adjective',
+    source: 'manual',
+    createdAt: Date.now(),
+    stats: { correctCount: 0, incorrectCount: 0 },
+  },
+  {
+    id: generateId(),
+    word: 'ubiquitous',
+    definition: 'Present, appearing, or found everywhere.',
+    partOfSpeech: 'adjective',
+    source: 'manual',
+    createdAt: Date.now(),
+    stats: { correctCount: 0, incorrectCount: 0 },
+  },
+];
+
+function findByWord(words: Record<string, VocabWord>, word: string): VocabWord | undefined {
+  const normalized = word.trim().toLowerCase();
+  return Object.values(words).find((entry) => entry.word === normalized);
+}
+
+export const useVocabStore = create<VocabState>()(
+  persist(
+    (set, get) => ({
+      words: Object.fromEntries(seedWords.map((entry) => [entry.id, entry])),
+      hasHydrated: false,
+      setHasHydrated: (value) => set({ hasHydrated: value }),
+
+      addWord: ({ word, definition, partOfSpeech, source }) => {
+        const normalized = word.trim().toLowerCase();
+        if (findByWord(get().words, normalized)) {
+          return { ok: false, reason: 'duplicate' };
+        }
+        const id = generateId();
+        const entry: VocabWord = {
+          id,
+          word: normalized,
+          definition: definition.trim(),
+          partOfSpeech,
+          source,
+          createdAt: Date.now(),
+          stats: { correctCount: 0, incorrectCount: 0 },
+        };
+        set((state) => ({ words: { ...state.words, [id]: entry } }));
+        return { ok: true, id };
+      },
+
+      removeWord: (id) => {
+        set((state) => {
+          const next = { ...state.words };
+          delete next[id];
+          return { words: next };
+        });
+      },
+
+      updateWord: (id, updates) => {
+        set((state) => {
+          const existing = state.words[id];
+          if (!existing) return state;
+          return { words: { ...state.words, [id]: { ...existing, ...updates } } };
+        });
+      },
+
+      recordQuizResult: (id, wasCorrect) => {
+        set((state) => {
+          const existing = state.words[id];
+          if (!existing) return state;
+          const stats = {
+            correctCount: existing.stats.correctCount + (wasCorrect ? 1 : 0),
+            incorrectCount: existing.stats.incorrectCount + (wasCorrect ? 0 : 1),
+          };
+          return { words: { ...state.words, [id]: { ...existing, stats } } };
+        });
+      },
+    }),
+    {
+      name: 'vocab-builder/words',
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: (state) => ({ words: state.words }),
+      onRehydrateStorage: () => (state, error) => {
+        if (error) {
+          console.warn('Failed to load saved vocab list, starting fresh.', error);
+        }
+        state?.setHasHydrated(true);
+      },
+    },
+  ),
+);

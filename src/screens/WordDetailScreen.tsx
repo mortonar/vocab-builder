@@ -1,0 +1,134 @@
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRouter } from 'expo-router';
+
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { useVocabStore } from '@/store/vocabStore';
+
+interface WordDetailScreenProps {
+  id: string;
+}
+
+export function WordDetailScreen({ id }: WordDetailScreenProps) {
+  const theme = useTheme();
+  const router = useRouter();
+  const word = useVocabStore((state) => state.words[id]);
+  const removeWord = useVocabStore((state) => state.removeWord);
+  const updateWord = useVocabStore((state) => state.updateWord);
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [draftDefinition, setDraftDefinition] = useState(word?.definition ?? '');
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  if (!word) {
+    return (
+      <View style={[styles.container, { backgroundColor: theme.background }]}>
+        <Text style={{ color: theme.text }}>This word no longer exists.</Text>
+      </View>
+    );
+  }
+
+  const { correctCount, incorrectCount } = word.stats;
+  const totalAnswered = correctCount + incorrectCount;
+
+  return (
+    <ScrollView style={[styles.container, { backgroundColor: theme.background }]}>
+      <Text style={[styles.word, { color: theme.text }]}>{word.word}</Text>
+      {word.partOfSpeech ? (
+        <Text style={[styles.partOfSpeech, { color: theme.textSecondary }]}>{word.partOfSpeech}</Text>
+      ) : null}
+
+      {isEditing ? (
+        <View style={styles.editBlock}>
+          <TextInput
+            value={draftDefinition}
+            onChangeText={setDraftDefinition}
+            multiline
+            style={[
+              styles.definitionInput,
+              { color: theme.text, backgroundColor: theme.backgroundElement },
+            ]}
+          />
+          <View style={styles.editActions}>
+            <Pressable
+              onPress={() => {
+                setDraftDefinition(word.definition);
+                setIsEditing(false);
+              }}
+              style={[styles.button, { backgroundColor: theme.backgroundElement }]}
+            >
+              <Text style={[styles.buttonText, { color: theme.text }]}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                const trimmed = draftDefinition.trim();
+                if (trimmed) {
+                  updateWord(id, { definition: trimmed });
+                }
+                setIsEditing(false);
+              }}
+              style={[styles.button, { backgroundColor: theme.backgroundSelected }]}
+            >
+              <Text style={[styles.buttonText, { color: theme.text }]}>Save</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : (
+        <Pressable onPress={() => setIsEditing(true)}>
+          <Text style={[styles.definition, { color: theme.text }]}>{word.definition}</Text>
+          <Text style={[styles.editHint, { color: theme.textSecondary }]}>Tap to edit</Text>
+        </Pressable>
+      )}
+
+      {totalAnswered > 0 ? (
+        <Text style={[styles.stats, { color: theme.textSecondary }]}>
+          Answered correctly {correctCount}/{totalAnswered} times in quizzes
+        </Text>
+      ) : null}
+
+      <Pressable
+        onPress={() => setConfirmingDelete(true)}
+        style={[styles.deleteButton, { backgroundColor: theme.backgroundElement }]}
+      >
+        <Text style={styles.deleteButtonText}>Delete word</Text>
+      </Pressable>
+
+      <ConfirmDialog
+        visible={confirmingDelete}
+        title="Delete this word?"
+        message={`"${word.word}" will be removed from your vocab list.`}
+        confirmLabel="Delete"
+        destructive
+        onCancel={() => setConfirmingDelete(false)}
+        onConfirm={() => {
+          setConfirmingDelete(false);
+          removeWord(id);
+          router.back();
+        }}
+      />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, padding: Spacing.four },
+  word: { fontSize: 28, fontWeight: '700', textTransform: 'capitalize' },
+  partOfSpeech: { fontSize: 15, fontStyle: 'italic', marginTop: Spacing.half },
+  definition: { fontSize: 18, marginTop: Spacing.three, lineHeight: 26 },
+  editHint: { fontSize: 12, marginTop: Spacing.two },
+  editBlock: { marginTop: Spacing.three, gap: Spacing.two },
+  definitionInput: { fontSize: 18, lineHeight: 26, borderRadius: 10, padding: Spacing.three, minHeight: 100 },
+  editActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing.two },
+  button: { borderRadius: 8, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
+  buttonText: { fontSize: 15, fontWeight: '600' },
+  stats: { fontSize: 14, marginTop: Spacing.four },
+  deleteButton: {
+    marginTop: Spacing.six,
+    borderRadius: 10,
+    paddingVertical: Spacing.three,
+    alignItems: 'center',
+  },
+  deleteButtonText: { color: '#D64545', fontSize: 16, fontWeight: '600' },
+});
