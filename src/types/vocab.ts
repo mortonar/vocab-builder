@@ -8,6 +8,7 @@ export interface VocabWord {
   example?: string;
   synonyms?: string[];
   antonyms?: string[];
+  note?: string;
   source: 'api' | 'manual';
   createdAt: number;
   stats: {

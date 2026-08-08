@@ -26,7 +26,7 @@ interface VocabState {
   removeWord: (id: string) => void;
   undoDelete: () => void;
   dismissDeleteUndo: () => void;
-  updateWord: (id: string, updates: Partial<Pick<VocabWord, 'definition' | 'partOfSpeech'>>) => void;
+  updateWord: (id: string, updates: Partial<Pick<VocabWord, 'definition' | 'partOfSpeech' | 'note'>>) => void;
   recordQuizResult: (id: string, wasCorrect: boolean) => void;
 }
 

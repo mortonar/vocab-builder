@@ -20,6 +20,8 @@ export function WordDetailScreen({ id }: WordDetailScreenProps) {
 
   const [isEditing, setIsEditing] = useState(false);
   const [draftDefinition, setDraftDefinition] = useState(word?.definition ?? '');
+  const [isEditingNote, setIsEditingNote] = useState(false);
+  const [draftNote, setDraftNote] = useState(word?.note ?? '');
 
   if (!word) {
     return (
@@ -107,6 +109,48 @@ export function WordDetailScreen({ id }: WordDetailScreenProps) {
         </Text>
       ) : null}
 
+      <View style={styles.noteSection}>
+        <Text style={[styles.noteLabel, { color: theme.textSecondary }]}>Note</Text>
+        {isEditingNote ? (
+          <View style={styles.editBlock}>
+            <TextInput
+              value={draftNote}
+              onChangeText={setDraftNote}
+              multiline
+              placeholder="Add a note"
+              placeholderTextColor={theme.textSecondary}
+              style={[styles.noteInput, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+            />
+            <View style={styles.editActions}>
+              <Pressable
+                onPress={() => {
+                  setDraftNote(word.note ?? '');
+                  setIsEditingNote(false);
+                }}
+                style={[styles.button, { backgroundColor: theme.backgroundElement }]}
+              >
+                <Text style={[styles.buttonText, { color: theme.text }]}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  updateWord(id, { note: draftNote.trim() || undefined });
+                  setIsEditingNote(false);
+                }}
+                style={[styles.button, { backgroundColor: theme.backgroundSelected }]}
+              >
+                <Text style={[styles.buttonText, { color: theme.text }]}>Save</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : (
+          <Pressable onPress={() => setIsEditingNote(true)}>
+            <Text style={[styles.noteText, { color: word.note ? theme.text : theme.textSecondary }]}>
+              {word.note || 'Add a note'}
+            </Text>
+          </Pressable>
+        )}
+      </View>
+
       <Pressable
         onPress={() => {
           removeWord(id);
@@ -136,6 +180,10 @@ const styles = StyleSheet.create({
   button: { borderRadius: 8, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
   buttonText: { fontSize: 15, fontWeight: '600' },
   stats: { fontSize: 14, marginTop: Spacing.four },
+  noteSection: { marginTop: Spacing.four },
+  noteLabel: { fontSize: 13, fontWeight: '600', marginBottom: Spacing.one },
+  noteText: { fontSize: 15, lineHeight: 22 },
+  noteInput: { fontSize: 15, lineHeight: 22, borderRadius: 10, padding: Spacing.three, minHeight: 70 },
   deleteButton: {
     marginTop: Spacing.six,
     borderRadius: 10,

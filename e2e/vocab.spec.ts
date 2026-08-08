@@ -300,3 +300,38 @@ test.describe('Deleting words', () => {
     ).toBeVisible();
   });
 });
+
+test.describe('Notes on a word', () => {
+  test('adds a note that persists across reload', async ({ page }) => {
+    await page.goto('/');
+    await page.getByText('ephemeral', { exact: true }).click();
+    const detail = page.getByTestId('word-detail-screen');
+    await expect(detail.getByText('Add a note', { exact: true })).toBeVisible();
+
+    await detail.getByText('Add a note', { exact: true }).click();
+    await page.getByPlaceholder('Add a note').fill('Remember: like a mayfly.');
+    await page.getByText('Save', { exact: true }).click();
+
+    await expect(detail.getByText('Remember: like a mayfly.', { exact: true })).toBeVisible();
+
+    await page.reload();
+    await expect(detail.getByText('Remember: like a mayfly.', { exact: true })).toBeVisible();
+  });
+
+  test('can edit and clear an existing note', async ({ page }) => {
+    await page.goto('/');
+    await page.getByText('ephemeral', { exact: true }).click();
+    const detail = page.getByTestId('word-detail-screen');
+
+    await detail.getByText('Add a note', { exact: true }).click();
+    await page.getByPlaceholder('Add a note').fill('First note');
+    await page.getByText('Save', { exact: true }).click();
+    await expect(detail.getByText('First note', { exact: true })).toBeVisible();
+
+    await detail.getByText('First note', { exact: true }).click();
+    await page.getByPlaceholder('Add a note').fill('');
+    await page.getByText('Save', { exact: true }).click();
+
+    await expect(detail.getByText('Add a note', { exact: true })).toBeVisible();
+  });
+});
