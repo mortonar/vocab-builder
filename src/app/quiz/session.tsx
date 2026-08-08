@@ -1,13 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { QuizSessionScreen } from '@/screens/QuizSessionScreen';
 
 export default function QuizSessionRoute() {
-  return (
-    <View style={styles.container}>
-      <Text>Quiz session</Text>
-    </View>
-  );
+  return <QuizSessionScreen />;
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-});
