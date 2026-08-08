@@ -41,6 +41,17 @@ to your LAN and use your machine's local IP instead of `localhost`:
 npx expo start --web --host lan
 ```
 
+### On a physical Android/iOS device (Expo Go)
+
+To run the actual native app on your phone (not just the web build) without doing a native build:
+
+1. Install [Expo Go](https://expo.dev/go) — [Android (Play Store)](https://play.google.com/store/apps/details?id=host.exp.exponent) / [iOS (App Store)](https://apps.apple.com/app/expo-go/id982107779).
+2. Start the dev server bound to your LAN: `npx expo start --host lan`
+3. In Expo Go, scan the QR code the CLI prints, or tap **"Enter URL manually"** and enter
+   `exp://<your-machine's-LAN-IP>:8081` (e.g. `exp://192.168.0.8:8081`).
+
+Your phone needs to be on the same Wi-Fi network/subnet as the machine running the dev server.
+
 ## Testing
 
 Browser integration tests are written with [Playwright](https://playwright.dev/) and drive the
