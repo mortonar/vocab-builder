@@ -9,6 +9,11 @@ interface AddWordInput {
   word: string;
   definition: string;
   partOfSpeech?: string;
+  phonetic?: string;
+  audioUrl?: string;
+  example?: string;
+  synonyms?: string[];
+  antonyms?: string[];
   source: VocabWord['source'];
 }
 
@@ -55,7 +60,7 @@ export const useVocabStore = create<VocabState>()(
       hasHydrated: false,
       setHasHydrated: (value) => set({ hasHydrated: value }),
 
-      addWord: ({ word, definition, partOfSpeech, source }) => {
+      addWord: ({ word, definition, partOfSpeech, phonetic, audioUrl, example, synonyms, antonyms, source }) => {
         const normalized = word.trim().toLowerCase();
         if (findByWord(get().words, normalized)) {
           return { ok: false, reason: 'duplicate' };
@@ -66,6 +71,11 @@ export const useVocabStore = create<VocabState>()(
           word: normalized,
           definition: definition.trim(),
           partOfSpeech,
+          phonetic,
+          audioUrl,
+          example,
+          synonyms,
+          antonyms,
           source,
           createdAt: Date.now(),
           stats: { correctCount: 0, incorrectCount: 0 },

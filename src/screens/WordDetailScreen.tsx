@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { useRouter } from 'expo-router';
 
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { PlayAudioButton } from '@/components/PlayAudioButton';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useVocabStore } from '@/store/vocabStore';
@@ -34,8 +35,14 @@ export function WordDetailScreen({ id }: WordDetailScreenProps) {
   const totalAnswered = correctCount + incorrectCount;
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: theme.background }]}>
-      <Text style={[styles.word, { color: theme.text }]}>{word.word}</Text>
+    <ScrollView style={[styles.container, { backgroundColor: theme.background }]} testID="word-detail-screen">
+      <View style={styles.wordRow}>
+        <Text style={[styles.word, { color: theme.text }]}>{word.word}</Text>
+        {word.phonetic ? (
+          <Text style={[styles.phoneticText, { color: theme.textSecondary }]}>{word.phonetic}</Text>
+        ) : null}
+        {word.audioUrl ? <PlayAudioButton audioUrl={word.audioUrl} /> : null}
+      </View>
       {word.partOfSpeech ? (
         <Text style={[styles.partOfSpeech, { color: theme.textSecondary }]}>{word.partOfSpeech}</Text>
       ) : null}
@@ -82,6 +89,20 @@ export function WordDetailScreen({ id }: WordDetailScreenProps) {
         </Pressable>
       )}
 
+      {word.example ? (
+        <Text style={[styles.exampleText, { color: theme.textSecondary }]}>“{word.example}”</Text>
+      ) : null}
+      {word.synonyms && word.synonyms.length > 0 ? (
+        <Text style={[styles.synonymsText, { color: theme.textSecondary }]}>
+          Synonyms: {word.synonyms.join(', ')}
+        </Text>
+      ) : null}
+      {word.antonyms && word.antonyms.length > 0 ? (
+        <Text style={[styles.synonymsText, { color: theme.textSecondary }]}>
+          Antonyms: {word.antonyms.join(', ')}
+        </Text>
+      ) : null}
+
       {totalAnswered > 0 ? (
         <Text style={[styles.stats, { color: theme.textSecondary }]}>
           Answered correctly {correctCount}/{totalAnswered} times in quizzes
@@ -114,9 +135,13 @@ export function WordDetailScreen({ id }: WordDetailScreenProps) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: Spacing.four },
+  wordRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   word: { fontSize: 28, fontWeight: '700' },
+  phoneticText: { fontSize: 16 },
   partOfSpeech: { fontSize: 15, fontStyle: 'italic', marginTop: Spacing.half },
   definition: { fontSize: 18, marginTop: Spacing.three, lineHeight: 26 },
+  exampleText: { fontSize: 15, fontStyle: 'italic', marginTop: Spacing.two },
+  synonymsText: { fontSize: 14, marginTop: Spacing.one },
   editHint: { fontSize: 12, marginTop: Spacing.two },
   editBlock: { marginTop: Spacing.three, gap: Spacing.two },
   definitionInput: { fontSize: 18, lineHeight: 26, borderRadius: 10, padding: Spacing.three, minHeight: 100 },

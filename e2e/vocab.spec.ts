@@ -90,6 +90,87 @@ test.describe('Dictionary lookup', () => {
     await expect(page.getByText('A large hairy bee.')).toBeVisible();
     await expect(page.getByText('A burrowing African mammal.')).not.toBeVisible();
   });
+
+  test('shows phonetic, example, and synonyms when the dictionary returns them', async ({ page }) => {
+    await page.route('https://api.dictionaryapi.dev/**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify([
+          {
+            word: 'luminous',
+            phonetic: '/ˈluːmɪnəs/',
+            phonetics: [{ text: '/ˈluːmɪnəs/', audio: 'https://example.com/luminous.mp3' }],
+            meanings: [
+              {
+                partOfSpeech: 'adjective',
+                definitions: [
+                  {
+                    definition: 'Full of or shedding light; bright.',
+                    example: 'The luminous dial glowed in the dark.',
+                    synonyms: ['radiant', 'glowing'],
+                    antonyms: ['dark'],
+                  },
+                  {
+                    definition: 'Having an easily understood meaning; clear.',
+                  },
+                ],
+              },
+            ],
+          },
+        ]),
+      }),
+    );
+
+    await lookUp(page, 'luminous');
+
+    await expect(page.getByText('/ˈluːmɪnəs/', { exact: true })).toBeVisible();
+    await expect(page.getByText('“The luminous dial glowed in the dark.”', { exact: true })).toBeVisible();
+    await expect(page.getByText('Synonyms: radiant, glowing', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Play pronunciation')).toBeVisible();
+    // The second definition under the same meaning should also render.
+    await expect(page.getByText('Having an easily understood meaning; clear.', { exact: true })).toBeVisible();
+  });
+
+  test('carries phonetic, example, and synonyms through to the word detail screen', async ({ page }) => {
+    await page.route('https://api.dictionaryapi.dev/**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify([
+          {
+            word: 'placid',
+            phonetic: '/ˈplasɪd/',
+            meanings: [
+              {
+                partOfSpeech: 'adjective',
+                definitions: [
+                  {
+                    definition: 'Not easily upset or excited.',
+                    example: 'A placid lake at dawn.',
+                    synonyms: ['calm', 'tranquil'],
+                    antonyms: ['agitated'],
+                  },
+                ],
+              },
+            ],
+          },
+        ]),
+      }),
+    );
+
+    await lookUp(page, 'placid');
+    await page.getByText('+ Add to my words', { exact: true }).click();
+    await page.getByText('View word details →', { exact: true }).click();
+
+    // The Dictionary screen stays mounted behind the pushed word-detail screen, so
+    // scope assertions to the word-detail screen to avoid matching both instances.
+    const detail = page.getByTestId('word-detail-screen');
+    await expect(detail.getByText('/ˈplasɪd/', { exact: true })).toBeVisible();
+    await expect(detail.getByText('“A placid lake at dawn.”', { exact: true })).toBeVisible();
+    await expect(detail.getByText('Synonyms: calm, tranquil', { exact: true })).toBeVisible();
+    await expect(detail.getByText('Antonyms: agitated', { exact: true })).toBeVisible();
+  });
 });
 
 test.describe('Clearing search input', () => {

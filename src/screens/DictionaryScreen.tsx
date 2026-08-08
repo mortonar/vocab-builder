@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
+import { PlayAudioButton } from '@/components/PlayAudioButton';
 import { TypeaheadInput } from '@/components/TypeaheadInput';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -51,6 +52,11 @@ export function DictionaryScreen() {
       word: result.word,
       definition: result.definition,
       partOfSpeech: result.partOfSpeech,
+      phonetic: result.phonetic,
+      audioUrl: result.audioUrl,
+      example: result.example,
+      synonyms: result.synonyms.length > 0 ? result.synonyms : undefined,
+      antonyms: result.antonyms.length > 0 ? result.antonyms : undefined,
       source: 'api',
     });
     if (outcome.ok) {
@@ -103,11 +109,50 @@ export function DictionaryScreen() {
 
       {phase === 'result' && result?.status === 'found' ? (
         <View style={[styles.resultCard, { backgroundColor: theme.backgroundElement }]}>
-          <Text style={[styles.resultWord, { color: theme.text }]}>{result.word}</Text>
+          <View style={styles.wordRow}>
+            <Text style={[styles.resultWord, { color: theme.text }]}>{result.word}</Text>
+            {result.phonetic ? (
+              <Text style={[styles.phoneticText, { color: theme.textSecondary }]}>{result.phonetic}</Text>
+            ) : null}
+            {result.audioUrl ? <PlayAudioButton audioUrl={result.audioUrl} /> : null}
+          </View>
           {result.partOfSpeech ? (
             <Text style={[styles.resultPartOfSpeech, { color: theme.textSecondary }]}>{result.partOfSpeech}</Text>
           ) : null}
           <Text style={[styles.resultDefinition, { color: theme.text }]}>{result.definition}</Text>
+          {result.example ? (
+            <Text style={[styles.exampleText, { color: theme.textSecondary }]}>“{result.example}”</Text>
+          ) : null}
+          {result.synonyms.length > 0 ? (
+            <Text style={[styles.synonymsText, { color: theme.textSecondary }]}>
+              Synonyms: {result.synonyms.join(', ')}
+            </Text>
+          ) : null}
+
+          {result.meanings.map((meaning, meaningIndex) => {
+            const extraDefinitions = meaning.definitions.filter(
+              (_, defIndex) => !(meaningIndex === 0 && defIndex === 0),
+            );
+            if (extraDefinitions.length === 0) return null;
+            return (
+              <View key={`${meaning.partOfSpeech}-${meaningIndex}`} style={styles.extraMeaningBlock}>
+                <Text style={[styles.resultPartOfSpeech, { color: theme.textSecondary }]}>{meaning.partOfSpeech}</Text>
+                {extraDefinitions.map((def, defIndex) => (
+                  <View key={defIndex} style={styles.extraDefinition}>
+                    <Text style={[styles.resultDefinition, { color: theme.text }]}>{def.definition}</Text>
+                    {def.example ? (
+                      <Text style={[styles.exampleText, { color: theme.textSecondary }]}>“{def.example}”</Text>
+                    ) : null}
+                    {def.synonyms.length > 0 ? (
+                      <Text style={[styles.synonymsText, { color: theme.textSecondary }]}>
+                        Synonyms: {def.synonyms.join(', ')}
+                      </Text>
+                    ) : null}
+                  </View>
+                ))}
+              </View>
+            );
+          })}
 
           {addedId ? (
             <Text style={[styles.successText, { color: theme.text }]}>Added to your word list.</Text>
@@ -172,9 +217,15 @@ const styles = StyleSheet.create({
   lookupButtonText: { fontSize: 16, fontWeight: '600' },
   spinner: { marginTop: Spacing.four },
   resultCard: { borderRadius: 12, padding: Spacing.three, marginTop: Spacing.three, gap: Spacing.two },
+  wordRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   resultWord: { fontSize: 22, fontWeight: '700' },
+  phoneticText: { fontSize: 15 },
   resultPartOfSpeech: { fontSize: 14, fontStyle: 'italic' },
   resultDefinition: { fontSize: 16, lineHeight: 22 },
+  exampleText: { fontSize: 14, fontStyle: 'italic' },
+  synonymsText: { fontSize: 13 },
+  extraMeaningBlock: { marginTop: Spacing.two, gap: Spacing.one },
+  extraDefinition: { gap: 2 },
   notFoundText: { fontSize: 15 },
   successText: { fontSize: 15, fontWeight: '600', marginTop: Spacing.two },
   addButton: { borderRadius: 10, paddingVertical: Spacing.two, alignItems: 'center', marginTop: Spacing.two },

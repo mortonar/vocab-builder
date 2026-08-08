@@ -3,6 +3,11 @@ export interface VocabWord {
   word: string;
   definition: string;
   partOfSpeech?: string;
+  phonetic?: string;
+  audioUrl?: string;
+  example?: string;
+  synonyms?: string[];
+  antonyms?: string[];
   source: 'api' | 'manual';
   createdAt: number;
   stats: {

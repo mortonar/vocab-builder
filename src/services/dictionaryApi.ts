@@ -1,10 +1,36 @@
+export interface DictionaryDefinition {
+  definition: string;
+  example?: string;
+  synonyms: string[];
+  antonyms: string[];
+}
+
+export interface DictionaryMeaning {
+  partOfSpeech: string;
+  definitions: DictionaryDefinition[];
+}
+
 export type LookupResult =
-  | { status: 'found'; word: string; partOfSpeech?: string; definition: string }
+  | {
+      status: 'found';
+      word: string;
+      partOfSpeech?: string;
+      definition: string;
+      example?: string;
+      synonyms: string[];
+      antonyms: string[];
+      phonetic?: string;
+      audioUrl?: string;
+      meanings: DictionaryMeaning[];
+    }
   | { status: 'not_found' }
   | { status: 'error'; message: string };
 
 interface DictionaryApiDefinition {
   definition: string;
+  example?: string;
+  synonyms?: string[];
+  antonyms?: string[];
 }
 
 interface DictionaryApiMeaning {
@@ -12,8 +38,15 @@ interface DictionaryApiMeaning {
   definitions: DictionaryApiDefinition[];
 }
 
+interface DictionaryApiPhonetic {
+  text?: string;
+  audio?: string;
+}
+
 interface DictionaryApiEntry {
   word: string;
+  phonetic?: string;
+  phonetics?: DictionaryApiPhonetic[];
   meanings: DictionaryApiMeaning[];
 }
 
@@ -42,18 +75,38 @@ export async function lookupWord(word: string): Promise<LookupResult> {
     }
 
     const entries = (await response.json()) as DictionaryApiEntry[];
-    const firstMeaning = entries[0]?.meanings?.[0];
-    const firstDefinition = firstMeaning?.definitions?.[0]?.definition;
+    const entry = entries[0];
+    const meanings: DictionaryMeaning[] = (entry?.meanings ?? []).map((meaning) => ({
+      partOfSpeech: meaning.partOfSpeech,
+      definitions: meaning.definitions.map((def) => ({
+        definition: def.definition,
+        example: def.example,
+        synonyms: def.synonyms ?? [],
+        antonyms: def.antonyms ?? [],
+      })),
+    }));
 
-    if (!firstDefinition) {
+    const firstMeaning = meanings[0];
+    const firstDefinition = firstMeaning?.definitions[0];
+
+    if (!entry || !firstDefinition) {
       return { status: 'not_found' };
     }
 
+    const phonetic = entry.phonetic ?? entry.phonetics?.find((p) => p.text)?.text;
+    const audioUrl = entry.phonetics?.find((p) => p.audio)?.audio;
+
     return {
       status: 'found',
-      word: entries[0].word,
+      word: entry.word,
       partOfSpeech: firstMeaning?.partOfSpeech,
-      definition: firstDefinition,
+      definition: firstDefinition.definition,
+      example: firstDefinition.example,
+      synonyms: firstDefinition.synonyms,
+      antonyms: firstDefinition.antonyms,
+      phonetic: phonetic || undefined,
+      audioUrl: audioUrl || undefined,
+      meanings,
     };
   } catch {
     return { status: 'error', message: "Couldn't reach the dictionary service — enter a definition manually." };
