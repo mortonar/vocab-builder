@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { ClearButton } from '@/components/ClearButton';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -53,6 +54,7 @@ export function TypeaheadInput({
         autoCapitalize="none"
         returnKeyType="search"
       />
+      {value.length > 0 ? <ClearButton onPress={() => onChangeText('')} /> : null}
       {showDropdown ? (
         <View style={[styles.dropdown, { backgroundColor: theme.backgroundElement }]}>
           {suggestions.map((word) => (
@@ -75,7 +77,13 @@ export function TypeaheadInput({
 
 const styles = StyleSheet.create({
   container: { position: 'relative', zIndex: 10 },
-  input: { borderRadius: 10, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, fontSize: 16 },
+  input: {
+    borderRadius: 10,
+    paddingLeft: Spacing.three,
+    paddingRight: Spacing.three + 20,
+    paddingVertical: Spacing.two,
+    fontSize: 16,
+  },
   dropdown: {
     position: 'absolute',
     top: '100%',

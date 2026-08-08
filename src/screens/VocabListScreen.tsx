@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
+import { ClearButton } from '@/components/ClearButton';
 import { EmptyState } from '@/components/EmptyState';
 import { WordListItem } from '@/components/WordListItem';
 import { Spacing } from '@/constants/theme';
@@ -28,15 +29,18 @@ export function VocabListScreen() {
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={styles.header}>
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search your words"
-          placeholderTextColor={theme.textSecondary}
-          style={[styles.search, { color: theme.text, backgroundColor: theme.backgroundElement }]}
-          autoCorrect={false}
-          autoCapitalize="none"
-        />
+        <View style={styles.searchWrap}>
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search your words"
+            placeholderTextColor={theme.textSecondary}
+            style={[styles.search, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+            autoCorrect={false}
+            autoCapitalize="none"
+          />
+          {query.length > 0 ? <ClearButton onPress={() => setQuery('')} /> : null}
+        </View>
         <Pressable
           onPress={() => router.push('/dictionary')}
           style={[styles.addButton, { backgroundColor: theme.backgroundElement }]}
@@ -69,7 +73,14 @@ export function VocabListScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, paddingHorizontal: Spacing.three, paddingTop: Spacing.three },
   header: { flexDirection: 'row', gap: Spacing.two, marginBottom: Spacing.three },
-  search: { flex: 1, borderRadius: 10, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, fontSize: 16 },
+  searchWrap: { flex: 1, position: 'relative' },
+  search: {
+    borderRadius: 10,
+    paddingLeft: Spacing.three,
+    paddingRight: Spacing.three + 20,
+    paddingVertical: Spacing.two,
+    fontSize: 16,
+  },
   addButton: { borderRadius: 10, paddingHorizontal: Spacing.three, justifyContent: 'center' },
   addButtonText: { fontSize: 16, fontWeight: '600' },
   listContent: { paddingBottom: Spacing.four },

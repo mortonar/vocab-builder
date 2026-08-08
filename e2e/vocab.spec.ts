@@ -92,6 +92,27 @@ test.describe('Dictionary lookup', () => {
   });
 });
 
+test.describe('Clearing search input', () => {
+  test('clears the word-list search field via the clear button', async ({ page }) => {
+    await page.goto('/');
+    await page.getByPlaceholder('Search your words').fill('ephem');
+    await expect(page.getByText('ubiquitous', { exact: true })).not.toBeVisible();
+
+    await page.getByLabel('Clear').click();
+    await expect(page.getByPlaceholder('Search your words')).toHaveValue('');
+    await expect(page.getByText('ubiquitous', { exact: true })).toBeVisible();
+  });
+
+  test('clears the dictionary lookup field via the clear button', async ({ page }) => {
+    await page.goto('/dictionary');
+    await page.getByPlaceholder('Look up a word').fill('example');
+    await expect(page.getByPlaceholder('Look up a word')).toHaveValue('example');
+
+    await page.getByLabel('Clear').click();
+    await expect(page.getByPlaceholder('Look up a word')).toHaveValue('');
+  });
+});
+
 test.describe('Adding words', () => {
   test('adds a looked-up word to the word list', async ({ page }) => {
     await addLookedUpWord(page, MOCK_WORD);
