@@ -12,6 +12,8 @@ import { useVocabStore } from '@/store/vocabStore';
 
 type Phase = 'idle' | 'loading' | 'result';
 
+const DEFAULT_PREFERRED_KEY = '0-0';
+
 export function DictionaryScreen() {
   const theme = useTheme();
   const router = useRouter();
@@ -23,6 +25,7 @@ export function DictionaryScreen() {
   const [manualDefinition, setManualDefinition] = useState('');
   const [addedId, setAddedId] = useState<string | null>(null);
   const [duplicate, setDuplicate] = useState(false);
+  const [preferredKey, setPreferredKey] = useState(DEFAULT_PREFERRED_KEY);
   const latestRequestId = useRef(0);
 
   useEffect(() => {
@@ -37,6 +40,7 @@ export function DictionaryScreen() {
     setAddedId(null);
     setDuplicate(false);
     setManualDefinition('');
+    setPreferredKey(DEFAULT_PREFERRED_KEY);
     const requestId = ++latestRequestId.current;
     const lookupResult = await lookupWord(trimmed);
     // If a newer lookup started while this one was in flight, its response
@@ -48,15 +52,23 @@ export function DictionaryScreen() {
 
   function handleQuickAdd() {
     if (!result || result.status !== 'found') return;
+    const [meaningIndex, definitionIndex] = preferredKey.split('-').map(Number);
+    const meaning = result.meanings[meaningIndex];
+    const definition = meaning?.definitions[definitionIndex];
+    if (!meaning || !definition) return;
+
     const outcome = addWord({
       word: result.word,
-      definition: result.definition,
-      partOfSpeech: result.partOfSpeech,
+      definition: definition.definition,
+      partOfSpeech: meaning.partOfSpeech,
       phonetic: result.phonetic,
       audioUrl: result.audioUrl,
-      example: result.example,
-      synonyms: result.synonyms.length > 0 ? result.synonyms : undefined,
-      antonyms: result.antonyms.length > 0 ? result.antonyms : undefined,
+      example: definition.example,
+      synonyms: definition.synonyms.length > 0 ? definition.synonyms : undefined,
+      antonyms: definition.antonyms.length > 0 ? definition.antonyms : undefined,
+      meanings: result.meanings,
+      preferredMeaningIndex: meaningIndex,
+      preferredDefinitionIndex: definitionIndex,
       source: 'api',
     });
     if (outcome.ok) {
@@ -80,6 +92,9 @@ export function DictionaryScreen() {
       setDuplicate(true);
     }
   }
+
+  const definitionCount =
+    result?.status === 'found' ? result.meanings.reduce((sum, meaning) => sum + meaning.definitions.length, 0) : 0;
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: theme.background }]} keyboardShouldPersistTaps="handled">
@@ -116,43 +131,51 @@ export function DictionaryScreen() {
             ) : null}
             {result.audioUrl ? <PlayAudioButton audioUrl={result.audioUrl} /> : null}
           </View>
-          {result.partOfSpeech ? (
-            <Text style={[styles.resultPartOfSpeech, { color: theme.textSecondary }]}>{result.partOfSpeech}</Text>
-          ) : null}
-          <Text style={[styles.resultDefinition, { color: theme.text }]}>{result.definition}</Text>
-          {result.example ? (
-            <Text style={[styles.exampleText, { color: theme.textSecondary }]}>“{result.example}”</Text>
-          ) : null}
-          {result.synonyms.length > 0 ? (
-            <Text style={[styles.synonymsText, { color: theme.textSecondary }]}>
-              Synonyms: {result.synonyms.join(', ')}
+
+          {definitionCount > 1 ? (
+            <Text style={[styles.chooseHint, { color: theme.textSecondary }]}>
+              Choose which definition to save:
             </Text>
           ) : null}
 
-          {result.meanings.map((meaning, meaningIndex) => {
-            const extraDefinitions = meaning.definitions.filter(
-              (_, defIndex) => !(meaningIndex === 0 && defIndex === 0),
-            );
-            if (extraDefinitions.length === 0) return null;
-            return (
-              <View key={`${meaning.partOfSpeech}-${meaningIndex}`} style={styles.extraMeaningBlock}>
-                <Text style={[styles.resultPartOfSpeech, { color: theme.textSecondary }]}>{meaning.partOfSpeech}</Text>
-                {extraDefinitions.map((def, defIndex) => (
-                  <View key={defIndex} style={styles.extraDefinition}>
-                    <Text style={[styles.resultDefinition, { color: theme.text }]}>{def.definition}</Text>
-                    {def.example ? (
-                      <Text style={[styles.exampleText, { color: theme.textSecondary }]}>“{def.example}”</Text>
-                    ) : null}
-                    {def.synonyms.length > 0 ? (
-                      <Text style={[styles.synonymsText, { color: theme.textSecondary }]}>
-                        Synonyms: {def.synonyms.join(', ')}
+          {result.meanings.map((meaning, meaningIndex) => (
+            <View key={`${meaning.partOfSpeech}-${meaningIndex}`} style={styles.meaningBlock}>
+              <Text style={[styles.resultPartOfSpeech, { color: theme.textSecondary }]}>{meaning.partOfSpeech}</Text>
+              {meaning.definitions.map((definition, definitionIndex) => {
+                const key = `${meaningIndex}-${definitionIndex}`;
+                const selected = key === preferredKey;
+                return (
+                  <Pressable
+                    key={key}
+                    onPress={() => setPreferredKey(key)}
+                    style={[
+                      styles.definitionOption,
+                      { backgroundColor: selected ? theme.backgroundSelected : 'transparent' },
+                    ]}
+                  >
+                    {definitionCount > 1 ? (
+                      <Text style={[styles.radioIndicator, { color: theme.textSecondary }]}>
+                        {selected ? '●' : '○'}
                       </Text>
                     ) : null}
-                  </View>
-                ))}
-              </View>
-            );
-          })}
+                    <View style={styles.definitionTextBlock}>
+                      <Text style={[styles.resultDefinition, { color: theme.text }]}>{definition.definition}</Text>
+                      {definition.example ? (
+                        <Text style={[styles.exampleText, { color: theme.textSecondary }]}>
+                          “{definition.example}”
+                        </Text>
+                      ) : null}
+                      {definition.synonyms.length > 0 ? (
+                        <Text style={[styles.synonymsText, { color: theme.textSecondary }]}>
+                          Synonyms: {definition.synonyms.join(', ')}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
 
           {addedId ? (
             <Text style={[styles.successText, { color: theme.text }]}>Added to your word list.</Text>
@@ -220,12 +243,20 @@ const styles = StyleSheet.create({
   wordRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   resultWord: { fontSize: 22, fontWeight: '700' },
   phoneticText: { fontSize: 15 },
+  chooseHint: { fontSize: 13 },
   resultPartOfSpeech: { fontSize: 14, fontStyle: 'italic' },
   resultDefinition: { fontSize: 16, lineHeight: 22 },
   exampleText: { fontSize: 14, fontStyle: 'italic' },
   synonymsText: { fontSize: 13 },
-  extraMeaningBlock: { marginTop: Spacing.two, gap: Spacing.one },
-  extraDefinition: { gap: 2 },
+  meaningBlock: { gap: Spacing.one },
+  definitionOption: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+    borderRadius: 8,
+    padding: Spacing.two,
+  },
+  radioIndicator: { fontSize: 14, lineHeight: 22 },
+  definitionTextBlock: { flex: 1, gap: 2 },
   notFoundText: { fontSize: 15 },
   successText: { fontSize: 15, fontWeight: '600', marginTop: Spacing.two },
   addButton: { borderRadius: 10, paddingVertical: Spacing.two, alignItems: 'center', marginTop: Spacing.two },

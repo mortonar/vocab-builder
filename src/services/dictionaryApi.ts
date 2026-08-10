@@ -1,14 +1,4 @@
-export interface DictionaryDefinition {
-  definition: string;
-  example?: string;
-  synonyms: string[];
-  antonyms: string[];
-}
-
-export interface DictionaryMeaning {
-  partOfSpeech: string;
-  definitions: DictionaryDefinition[];
-}
+import type { DictionaryMeaning } from '@/types/vocab';
 
 export type LookupResult =
   | {

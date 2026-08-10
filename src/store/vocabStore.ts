@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { VocabWord } from '@/types/vocab';
+import type { DictionaryMeaning, VocabWord } from '@/types/vocab';
 import { generateId } from '@/utils/id';
 
 interface AddWordInput {
@@ -14,6 +14,9 @@ interface AddWordInput {
   example?: string;
   synonyms?: string[];
   antonyms?: string[];
+  meanings?: DictionaryMeaning[];
+  preferredMeaningIndex?: number;
+  preferredDefinitionIndex?: number;
   source: VocabWord['source'];
 }
 
@@ -64,7 +67,20 @@ export const useVocabStore = create<VocabState>()(
       lastDeleted: null,
       setHasHydrated: (value) => set({ hasHydrated: value }),
 
-      addWord: ({ word, definition, partOfSpeech, phonetic, audioUrl, example, synonyms, antonyms, source }) => {
+      addWord: ({
+        word,
+        definition,
+        partOfSpeech,
+        phonetic,
+        audioUrl,
+        example,
+        synonyms,
+        antonyms,
+        meanings,
+        preferredMeaningIndex,
+        preferredDefinitionIndex,
+        source,
+      }) => {
         const normalized = word.trim().toLowerCase();
         if (findByWord(get().words, normalized)) {
           return { ok: false, reason: 'duplicate' };
@@ -80,6 +96,9 @@ export const useVocabStore = create<VocabState>()(
           example,
           synonyms,
           antonyms,
+          meanings,
+          preferredMeaningIndex,
+          preferredDefinitionIndex,
           source,
           createdAt: Date.now(),
           stats: { correctCount: 0, incorrectCount: 0 },

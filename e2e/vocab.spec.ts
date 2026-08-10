@@ -173,6 +173,64 @@ test.describe('Dictionary lookup', () => {
   });
 });
 
+const NOVEL_ADJECTIVE_DEFINITION = 'New or unusual in an interesting way.';
+const NOVEL_NOUN_DEFINITION = 'A long fictional narrative in prose.';
+
+async function mockNovelApi(page: Page) {
+  await page.route('https://api.dictionaryapi.dev/**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([
+        {
+          word: 'novel',
+          meanings: [
+            { partOfSpeech: 'adjective', definitions: [{ definition: NOVEL_ADJECTIVE_DEFINITION }] },
+            { partOfSpeech: 'noun', definitions: [{ definition: NOVEL_NOUN_DEFINITION }] },
+          ],
+        },
+      ]),
+    }),
+  );
+}
+
+test.describe('Choosing a preferred definition', () => {
+  test('defaults to the first definition when none is chosen', async ({ page }) => {
+    await mockNovelApi(page);
+    await lookUp(page, 'novel');
+    await page.getByText('+ Add to my words', { exact: true }).click();
+    await page.getByText('View word details →', { exact: true }).click();
+
+    const detail = page.getByTestId('word-detail-screen');
+    await expect(detail.getByText(NOVEL_ADJECTIVE_DEFINITION, { exact: true })).toBeVisible();
+  });
+
+  test('saves the chosen definition when a different one is selected', async ({ page }) => {
+    await mockNovelApi(page);
+    await lookUp(page, 'novel');
+    await page.getByText(NOVEL_NOUN_DEFINITION, { exact: true }).click();
+    await page.getByText('+ Add to my words', { exact: true }).click();
+    await page.getByText('View word details →', { exact: true }).click();
+
+    const detail = page.getByTestId('word-detail-screen');
+    await expect(detail.getByText(NOVEL_NOUN_DEFINITION, { exact: true })).toBeVisible();
+  });
+
+  test('shows all definitions on the word detail screen with the chosen one marked', async ({ page }) => {
+    await mockNovelApi(page);
+    await lookUp(page, 'novel');
+    await page.getByText(NOVEL_NOUN_DEFINITION, { exact: true }).click();
+    await page.getByText('+ Add to my words', { exact: true }).click();
+    await page.getByText('View word details →', { exact: true }).click();
+
+    const allDefinitions = page.getByTestId('all-definitions');
+    await expect(allDefinitions.getByText(NOVEL_ADJECTIVE_DEFINITION, { exact: true })).toBeVisible();
+    await expect(
+      allDefinitions.getByText(`${NOVEL_NOUN_DEFINITION} · Preferred`, { exact: true }),
+    ).toBeVisible();
+  });
+});
+
 test.describe('Clearing search input', () => {
   test('clears the word-list search field via the clear button', async ({ page }) => {
     await page.goto('/');
