@@ -91,6 +91,18 @@ test.describe('Dictionary lookup', () => {
     await expect(page.getByText('A burrowing African mammal.')).not.toBeVisible();
   });
 
+  test('clears the previous word\'s "added" state and detail link once you start a new search', async ({ page }) => {
+    await mockDictionaryApi(page);
+    await lookUp(page, MOCK_WORD);
+    await page.getByText('+ Add to my words', { exact: true }).click();
+    await expect(page.getByText('View word details →', { exact: true })).toBeVisible();
+
+    await page.getByPlaceholder('Look up a word').fill('something else');
+
+    await expect(page.getByText('View word details →', { exact: true })).not.toBeVisible();
+    await expect(page.getByText('Added to your word list.', { exact: true })).not.toBeVisible();
+  });
+
   test('shows phonetic, example, and synonyms when the dictionary returns them', async ({ page }) => {
     await page.route('https://api.dictionaryapi.dev/**', (route) =>
       route.fulfill({

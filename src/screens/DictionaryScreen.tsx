@@ -106,6 +106,8 @@ export function DictionaryScreen() {
               setQuery(text);
               setPhase('idle');
               setResult(null);
+              setAddedId(null);
+              setDuplicate(false);
             }}
             onSelectSuggestion={(word) => handleLookup(word)}
             onSubmitEditing={() => handleLookup()}
