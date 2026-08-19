@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { PlayAudioButton } from '@/components/PlayAudioButton';
+import { SpeakButton } from '@/components/SpeakButton';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useVocabStore } from '@/store/vocabStore';
@@ -46,7 +46,7 @@ export function WordDetailScreen({ id }: WordDetailScreenProps) {
         {word.phonetic ? (
           <Text style={[styles.phoneticText, { color: theme.textSecondary }]}>{word.phonetic}</Text>
         ) : null}
-        {word.audioUrl ? <PlayAudioButton audioUrl={word.audioUrl} /> : null}
+        <SpeakButton word={word.word} />
       </View>
       {word.partOfSpeech ? (
         <Text style={[styles.partOfSpeech, { color: theme.textSecondary }]}>{word.partOfSpeech}</Text>

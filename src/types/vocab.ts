@@ -16,7 +16,6 @@ export interface VocabWord {
   definition: string;
   partOfSpeech?: string;
   phonetic?: string;
-  audioUrl?: string;
   example?: string;
   synonyms?: string[];
   antonyms?: string[];

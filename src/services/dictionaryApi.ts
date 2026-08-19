@@ -10,7 +10,6 @@ export type LookupResult =
       synonyms: string[];
       antonyms: string[];
       phonetic?: string;
-      audioUrl?: string;
       meanings: DictionaryMeaning[];
     }
   | { status: 'not_found' }
@@ -30,7 +29,6 @@ interface DictionaryApiMeaning {
 
 interface DictionaryApiPhonetic {
   text?: string;
-  audio?: string;
 }
 
 interface DictionaryApiEntry {
@@ -84,7 +82,6 @@ export async function lookupWord(word: string): Promise<LookupResult> {
     }
 
     const phonetic = entry.phonetic ?? entry.phonetics?.find((p) => p.text)?.text;
-    const audioUrl = entry.phonetics?.find((p) => p.audio)?.audio;
 
     return {
       status: 'found',
@@ -95,7 +92,6 @@ export async function lookupWord(word: string): Promise<LookupResult> {
       synonyms: firstDefinition.synonyms,
       antonyms: firstDefinition.antonyms,
       phonetic: phonetic || undefined,
-      audioUrl: audioUrl || undefined,
       meanings,
     };
   } catch {

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { PlayAudioButton } from '@/components/PlayAudioButton';
+import { SpeakButton } from '@/components/SpeakButton';
 import { TypeaheadInput } from '@/components/TypeaheadInput';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -62,7 +62,6 @@ export function DictionaryScreen() {
       definition: definition.definition,
       partOfSpeech: meaning.partOfSpeech,
       phonetic: result.phonetic,
-      audioUrl: result.audioUrl,
       example: definition.example,
       synonyms: definition.synonyms.length > 0 ? definition.synonyms : undefined,
       antonyms: definition.antonyms.length > 0 ? definition.antonyms : undefined,
@@ -131,7 +130,7 @@ export function DictionaryScreen() {
             {result.phonetic ? (
               <Text style={[styles.phoneticText, { color: theme.textSecondary }]}>{result.phonetic}</Text>
             ) : null}
-            {result.audioUrl ? <PlayAudioButton audioUrl={result.audioUrl} /> : null}
+            <SpeakButton word={result.word} />
           </View>
 
           {definitionCount > 1 ? (

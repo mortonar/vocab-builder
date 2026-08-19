@@ -10,7 +10,6 @@ interface AddWordInput {
   definition: string;
   partOfSpeech?: string;
   phonetic?: string;
-  audioUrl?: string;
   example?: string;
   synonyms?: string[];
   antonyms?: string[];
@@ -72,7 +71,6 @@ export const useVocabStore = create<VocabState>()(
         definition,
         partOfSpeech,
         phonetic,
-        audioUrl,
         example,
         synonyms,
         antonyms,
@@ -92,7 +90,6 @@ export const useVocabStore = create<VocabState>()(
           definition: definition.trim(),
           partOfSpeech,
           phonetic,
-          audioUrl,
           example,
           synonyms,
           antonyms,

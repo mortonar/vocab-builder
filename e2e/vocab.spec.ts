@@ -206,32 +206,42 @@ async function mockNovelApi(page: Page) {
   );
 }
 
-test.describe('Pronunciation audio', () => {
-  test('shows a failure indicator if the pronunciation audio fails to load', async ({ page }) => {
-    await page.route('https://api.dictionaryapi.dev/api/v2/**', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify([
-          {
-            word: 'brokenaudio',
-            phonetic: '/test/',
-            phonetics: [
-              { text: '/test/', audio: 'https://api.dictionaryapi.dev/media/pronunciations/en/does-not-exist.mp3' },
-            ],
-            meanings: [{ partOfSpeech: 'noun', definitions: [{ definition: 'A test entry.' }] }],
-          },
-        ]),
-      }),
-    );
-    // Force the audio file request itself to fail, independent of the JSON lookup.
-    await page.route('https://api.dictionaryapi.dev/media/**', (route) => route.fulfill({ status: 404 }));
+test.describe('Pronunciation (on-device text-to-speech)', () => {
+  test('speaks the word aloud with no network dependency and no failure indicator', async ({ page }) => {
+    await mockDictionaryApi(page);
+    await lookUp(page, MOCK_WORD);
 
-    await lookUp(page, 'brokenaudio');
-    await expect(page.getByLabel('Play pronunciation')).toBeVisible();
+    const speakButton = page.getByLabel('Play pronunciation', { exact: true });
+    await expect(speakButton).toBeVisible();
+    await speakButton.click();
 
-    await page.getByLabel('Play pronunciation').click();
-    await expect(page.getByLabel("Couldn't play pronunciation")).toBeVisible();
+    // On-device speech synthesis, so this should never involve a network fetch or
+    // flip to the failure state the way the old recorded-audio approach could.
+    await expect(speakButton).toBeVisible();
+    await expect(page.getByLabel("Couldn't play pronunciation", { exact: true })).not.toBeVisible();
+  });
+
+  test('is available even when the dictionary entry has no phonetics/audio data', async ({ page }) => {
+    // The old recorded-audio approach only showed a button when the API returned an
+    // audio URL. Speaking the word aloud only needs the word text, so it should show
+    // regardless — MOCK_WORD's fixture has no phonetic/audio fields at all.
+    await mockDictionaryApi(page);
+    await lookUp(page, MOCK_WORD);
+    await expect(page.getByLabel('Play pronunciation', { exact: true })).toBeVisible();
+  });
+
+  test('shows a failure indicator if the on-device speech engine errors', async ({ page }) => {
+    // Simulate the speech engine failing, independent of any network condition.
+    await page.addInitScript(() => {
+      window.speechSynthesis.speak = (utterance: SpeechSynthesisUtterance) => {
+        setTimeout(() => utterance.onerror?.(new Event('error') as SpeechSynthesisErrorEvent), 10);
+      };
+    });
+
+    await mockDictionaryApi(page);
+    await lookUp(page, MOCK_WORD);
+    await page.getByLabel('Play pronunciation', { exact: true }).click();
+    await expect(page.getByLabel("Couldn't play pronunciation", { exact: true })).toBeVisible();
   });
 });
 
