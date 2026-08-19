@@ -206,6 +206,35 @@ async function mockNovelApi(page: Page) {
   );
 }
 
+test.describe('Pronunciation audio', () => {
+  test('shows a failure indicator if the pronunciation audio fails to load', async ({ page }) => {
+    await page.route('https://api.dictionaryapi.dev/api/v2/**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify([
+          {
+            word: 'brokenaudio',
+            phonetic: '/test/',
+            phonetics: [
+              { text: '/test/', audio: 'https://api.dictionaryapi.dev/media/pronunciations/en/does-not-exist.mp3' },
+            ],
+            meanings: [{ partOfSpeech: 'noun', definitions: [{ definition: 'A test entry.' }] }],
+          },
+        ]),
+      }),
+    );
+    // Force the audio file request itself to fail, independent of the JSON lookup.
+    await page.route('https://api.dictionaryapi.dev/media/**', (route) => route.fulfill({ status: 404 }));
+
+    await lookUp(page, 'brokenaudio');
+    await expect(page.getByLabel('Play pronunciation')).toBeVisible();
+
+    await page.getByLabel('Play pronunciation').click();
+    await expect(page.getByLabel("Couldn't play pronunciation")).toBeVisible();
+  });
+});
+
 test.describe('Choosing a preferred definition', () => {
   test('defaults to the first definition when none is chosen', async ({ page }) => {
     await mockNovelApi(page);
