@@ -58,6 +58,18 @@ function findByWord(words: Record<string, VocabWord>, word: string): VocabWord |
   return Object.values(words).find((entry) => entry.word === normalized);
 }
 
+/**
+ * `words` is a plain object, so a bare `words[id]` falls through to Object.prototype
+ * for ids like "constructor" or "toString" — those resolve to a truthy built-in value
+ * instead of undefined, which crashes callers that only guard against falsy results.
+ * `id` here can come straight from a URL/deep-link route param, so it must never be
+ * trusted as a safe object key. Object.hasOwn restricts lookups to the dictionary's
+ * own entries.
+ */
+export function getWord(words: Record<string, VocabWord>, id: string): VocabWord | undefined {
+  return Object.hasOwn(words, id) ? words[id] : undefined;
+}
+
 export const useVocabStore = create<VocabState>()(
   persist(
     (set, get) => ({
@@ -106,10 +118,11 @@ export const useVocabStore = create<VocabState>()(
 
       removeWord: (id) => {
         set((state) => {
-          const removed = state.words[id];
+          const removed = getWord(state.words, id);
+          if (!removed) return state;
           const next = { ...state.words };
           delete next[id];
-          return { words: next, lastDeleted: removed ?? state.lastDeleted };
+          return { words: next, lastDeleted: removed };
         });
       },
 
@@ -127,7 +140,7 @@ export const useVocabStore = create<VocabState>()(
 
       updateWord: (id, updates) => {
         set((state) => {
-          const existing = state.words[id];
+          const existing = getWord(state.words, id);
           if (!existing) return state;
           return { words: { ...state.words, [id]: { ...existing, ...updates } } };
         });
@@ -135,7 +148,7 @@ export const useVocabStore = create<VocabState>()(
 
       recordQuizResult: (id, wasCorrect) => {
         set((state) => {
-          const existing = state.words[id];
+          const existing = getWord(state.words, id);
           if (!existing) return state;
           const stats = {
             correctCount: existing.stats.correctCount + (wasCorrect ? 1 : 0),

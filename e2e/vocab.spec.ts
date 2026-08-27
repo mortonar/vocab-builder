@@ -444,3 +444,17 @@ test.describe('Notes on a word', () => {
     await expect(detail.getByText('Add a note', { exact: true })).toBeVisible();
   });
 });
+
+test.describe('Word detail with an untrusted id', () => {
+  for (const id of ['__proto__', 'constructor', 'toString', 'hasOwnProperty']) {
+    test(`shows "not found" instead of crashing for /word/${id}`, async ({ page }) => {
+      const pageErrors: string[] = [];
+      page.on('pageerror', (err) => pageErrors.push(err.message));
+
+      await page.goto(`/word/${id}`);
+
+      await expect(page.getByText('This word no longer exists.', { exact: true })).toBeVisible();
+      expect(pageErrors).toEqual([]);
+    });
+  }
+});

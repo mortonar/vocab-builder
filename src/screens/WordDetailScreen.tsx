@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { SpeakButton } from '@/components/SpeakButton';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { useVocabStore } from '@/store/vocabStore';
+import { getWord, useVocabStore } from '@/store/vocabStore';
 
 interface WordDetailScreenProps {
   id: string;
@@ -14,7 +14,7 @@ interface WordDetailScreenProps {
 export function WordDetailScreen({ id }: WordDetailScreenProps) {
   const theme = useTheme();
   const router = useRouter();
-  const word = useVocabStore((state) => state.words[id]);
+  const word = useVocabStore((state) => getWord(state.words, id));
   const removeWord = useVocabStore((state) => state.removeWord);
   const updateWord = useVocabStore((state) => state.updateWord);
 
