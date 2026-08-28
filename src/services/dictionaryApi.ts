@@ -39,6 +39,37 @@ interface DictionaryApiEntry {
 }
 
 const LOOKUP_TIMEOUT_MS = 7000;
+const RETRY_DELAY_MS = 500;
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchEntries(word: string): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), LOOKUP_TIMEOUT_MS);
+  try {
+    return await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`, {
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/**
+ * This API is prone to transient network hiccups/timeouts, so one immediate retry
+ * gives it a second chance before falling back to manual entry — without making the
+ * user notice and resubmit themselves.
+ */
+async function fetchEntriesWithRetry(word: string): Promise<Response> {
+  try {
+    return await fetchEntries(word);
+  } catch {
+    await delay(RETRY_DELAY_MS);
+    return fetchEntries(word);
+  }
+}
 
 export async function lookupWord(word: string): Promise<LookupResult> {
   const trimmed = word.trim();
@@ -46,14 +77,8 @@ export async function lookupWord(word: string): Promise<LookupResult> {
     return { status: 'error', message: 'Enter a word to look up.' };
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), LOOKUP_TIMEOUT_MS);
-
   try {
-    const response = await fetch(
-      `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(trimmed.toLowerCase())}`,
-      { signal: controller.signal },
-    );
+    const response = await fetchEntriesWithRetry(trimmed.toLowerCase());
 
     if (response.status === 404) {
       return { status: 'not_found' };
@@ -96,7 +121,5 @@ export async function lookupWord(word: string): Promise<LookupResult> {
     };
   } catch {
     return { status: 'error', message: "Couldn't reach the dictionary service — enter a definition manually." };
-  } finally {
-    clearTimeout(timeout);
   }
 }

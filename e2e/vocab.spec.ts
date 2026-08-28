@@ -206,6 +206,46 @@ async function mockNovelApi(page: Page) {
   );
 }
 
+test.describe('Dictionary lookup retry', () => {
+  test('recovers automatically when the first request fails but a retry succeeds', async ({ page }) => {
+    let attempt = 0;
+    await page.route('https://api.dictionaryapi.dev/**', (route) => {
+      attempt += 1;
+      if (attempt === 1) {
+        return route.abort('failed');
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify([
+          { word: MOCK_WORD, meanings: [{ partOfSpeech: MOCK_PART_OF_SPEECH, definitions: [{ definition: MOCK_DEFINITION }] }] },
+        ]),
+      });
+    });
+
+    await lookUp(page, MOCK_WORD);
+
+    await expect(page.getByText(MOCK_DEFINITION)).toBeVisible();
+    expect(attempt).toBe(2);
+  });
+
+  test('falls back to manual entry if both the request and its retry fail', async ({ page }) => {
+    let attempt = 0;
+    await page.route('https://api.dictionaryapi.dev/**', (route) => {
+      attempt += 1;
+      return route.abort('failed');
+    });
+
+    await lookUp(page, MOCK_WORD);
+
+    await expect(
+      page.getByText("Couldn't reach the dictionary service — enter a definition manually.", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByPlaceholder('Your definition')).toBeVisible();
+    expect(attempt).toBe(2);
+  });
+});
+
 test.describe('Pronunciation (on-device text-to-speech)', () => {
   test('speaks the word aloud with no network dependency and no failure indicator', async ({ page }) => {
     await mockDictionaryApi(page);
