@@ -15,27 +15,27 @@ export type LookupResult =
   | { status: 'not_found' }
   | { status: 'error'; message: string };
 
-interface DictionaryApiDefinition {
+interface ApiPronunciation {
+  type: string;
+  text?: string;
+}
+
+interface ApiSense {
   definition: string;
-  example?: string;
+  examples?: string[];
   synonyms?: string[];
   antonyms?: string[];
 }
 
-interface DictionaryApiMeaning {
+interface ApiEntry {
   partOfSpeech: string;
-  definitions: DictionaryApiDefinition[];
+  pronunciations?: ApiPronunciation[];
+  senses?: ApiSense[];
 }
 
-interface DictionaryApiPhonetic {
-  text?: string;
-}
-
-interface DictionaryApiEntry {
+interface ApiResponse {
   word: string;
-  phonetic?: string;
-  phonetics?: DictionaryApiPhonetic[];
-  meanings: DictionaryApiMeaning[];
+  entries?: ApiEntry[];
 }
 
 const LOOKUP_TIMEOUT_MS = 7000;
@@ -49,7 +49,7 @@ async function fetchEntries(word: string): Promise<Response> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), LOOKUP_TIMEOUT_MS);
   try {
-    return await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`, {
+    return await fetch(`https://freedictionaryapi.com/api/v1/entries/en/${encodeURIComponent(word)}`, {
       signal: controller.signal,
     });
   } finally {
@@ -80,38 +80,41 @@ export async function lookupWord(word: string): Promise<LookupResult> {
   try {
     const response = await fetchEntriesWithRetry(trimmed.toLowerCase());
 
-    if (response.status === 404) {
-      return { status: 'not_found' };
-    }
     if (!response.ok) {
       return { status: 'error', message: `Dictionary service returned an error (${response.status}).` };
     }
 
-    const entries = (await response.json()) as DictionaryApiEntry[];
-    const entry = entries[0];
-    const meanings: DictionaryMeaning[] = (entry?.meanings ?? []).map((meaning) => ({
-      partOfSpeech: meaning.partOfSpeech,
-      definitions: meaning.definitions.map((def) => ({
-        definition: def.definition,
-        example: def.example,
-        synonyms: def.synonyms ?? [],
-        antonyms: def.antonyms ?? [],
-      })),
-    }));
+    const data = (await response.json()) as ApiResponse;
+
+    // Unlike some dictionary APIs, an unknown word here is a 200 with an empty
+    // `entries` array rather than a 404 — no separate not-found status to check.
+    const meanings: DictionaryMeaning[] = (data.entries ?? [])
+      .map((entry) => ({
+        partOfSpeech: entry.partOfSpeech,
+        definitions: (entry.senses ?? [])
+          .filter((sense) => sense.definition)
+          .map((sense) => ({
+            definition: sense.definition,
+            example: sense.examples?.[0],
+            synonyms: sense.synonyms ?? [],
+            antonyms: sense.antonyms ?? [],
+          })),
+      }))
+      .filter((meaning) => meaning.definitions.length > 0);
 
     const firstMeaning = meanings[0];
     const firstDefinition = firstMeaning?.definitions[0];
 
-    if (!entry || !firstDefinition) {
+    if (!firstMeaning || !firstDefinition) {
       return { status: 'not_found' };
     }
 
-    const phonetic = entry.phonetic ?? entry.phonetics?.find((p) => p.text)?.text;
+    const phonetic = (data.entries ?? []).flatMap((entry) => entry.pronunciations ?? []).find((p) => p.text)?.text;
 
     return {
       status: 'found',
-      word: entry.word,
-      partOfSpeech: firstMeaning?.partOfSpeech,
+      word: data.word,
+      partOfSpeech: firstMeaning.partOfSpeech,
       definition: firstDefinition.definition,
       example: firstDefinition.example,
       synonyms: firstDefinition.synonyms,

@@ -5,21 +5,19 @@ const MOCK_PART_OF_SPEECH = 'noun';
 const MOCK_DEFINITION = 'The occurrence of events by chance in a happy or beneficial way.';
 
 async function mockDictionaryApi(page: Page) {
-  await page.route('https://api.dictionaryapi.dev/**', (route) =>
+  await page.route('https://freedictionaryapi.com/**', (route) =>
     route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify([
-        {
-          word: MOCK_WORD,
-          meanings: [
-            {
-              partOfSpeech: MOCK_PART_OF_SPEECH,
-              definitions: [{ definition: MOCK_DEFINITION }],
-            },
-          ],
-        },
-      ]),
+      body: JSON.stringify({
+        word: MOCK_WORD,
+        entries: [
+          {
+            partOfSpeech: MOCK_PART_OF_SPEECH,
+            senses: [{ definition: MOCK_DEFINITION }],
+          },
+        ],
+      }),
     }),
   );
 }
@@ -50,7 +48,15 @@ test.describe('Dictionary lookup', () => {
   });
 
   test('shows a not-found message and a manual-entry fallback for unknown words', async ({ page }) => {
-    await page.route('https://api.dictionaryapi.dev/**', (route) => route.fulfill({ status: 404 }));
+    // Unlike some dictionary APIs, an unknown word here is a 200 with an empty
+    // entries array, not a 404 — this test locks in that we handle that shape.
+    await page.route('https://freedictionaryapi.com/**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ word: 'zzzznonword', entries: [] }),
+      }),
+    );
     await lookUp(page, 'zzzznonword');
 
     await expect(page.getByText('No dictionary definition found for "zzzznonword".')).toBeVisible();
@@ -63,17 +69,24 @@ test.describe('Dictionary lookup', () => {
       bumblebee: { partOfSpeech: 'noun', definition: 'A large hairy bee.', delayMs: 0 },
     };
 
-    await page.route('https://api.dictionaryapi.dev/**', async (route) => {
+    await page.route('https://freedictionaryapi.com/**', async (route) => {
       const requestedWord = decodeURIComponent(new URL(route.request().url()).pathname.split('/').pop() ?? '');
       const entry = entries[requestedWord];
-      if (!entry) return route.fulfill({ status: 404 });
+      if (!entry) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ word: requestedWord, entries: [] }),
+        });
+      }
       await new Promise((resolve) => setTimeout(resolve, entry.delayMs));
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify([
-          { word: requestedWord, meanings: [{ partOfSpeech: entry.partOfSpeech, definitions: [{ definition: entry.definition }] }] },
-        ]),
+        body: JSON.stringify({
+          word: requestedWord,
+          entries: [{ partOfSpeech: entry.partOfSpeech, senses: [{ definition: entry.definition }] }],
+        }),
       });
     });
 
@@ -104,33 +117,30 @@ test.describe('Dictionary lookup', () => {
   });
 
   test('shows phonetic, example, and synonyms when the dictionary returns them', async ({ page }) => {
-    await page.route('https://api.dictionaryapi.dev/**', (route) =>
+    await page.route('https://freedictionaryapi.com/**', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify([
-          {
-            word: 'luminous',
-            phonetic: '/ˈluːmɪnəs/',
-            phonetics: [{ text: '/ˈluːmɪnəs/', audio: 'https://example.com/luminous.mp3' }],
-            meanings: [
-              {
-                partOfSpeech: 'adjective',
-                definitions: [
-                  {
-                    definition: 'Full of or shedding light; bright.',
-                    example: 'The luminous dial glowed in the dark.',
-                    synonyms: ['radiant', 'glowing'],
-                    antonyms: ['dark'],
-                  },
-                  {
-                    definition: 'Having an easily understood meaning; clear.',
-                  },
-                ],
-              },
-            ],
-          },
-        ]),
+        body: JSON.stringify({
+          word: 'luminous',
+          entries: [
+            {
+              partOfSpeech: 'adjective',
+              pronunciations: [{ type: 'ipa', text: '/ˈluːmɪnəs/' }],
+              senses: [
+                {
+                  definition: 'Full of or shedding light; bright.',
+                  examples: ['The luminous dial glowed in the dark.'],
+                  synonyms: ['radiant', 'glowing'],
+                  antonyms: ['dark'],
+                },
+                {
+                  definition: 'Having an easily understood meaning; clear.',
+                },
+              ],
+            },
+          ],
+        }),
       }),
     );
 
@@ -145,29 +155,27 @@ test.describe('Dictionary lookup', () => {
   });
 
   test('carries phonetic, example, and synonyms through to the word detail screen', async ({ page }) => {
-    await page.route('https://api.dictionaryapi.dev/**', (route) =>
+    await page.route('https://freedictionaryapi.com/**', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify([
-          {
-            word: 'placid',
-            phonetic: '/ˈplasɪd/',
-            meanings: [
-              {
-                partOfSpeech: 'adjective',
-                definitions: [
-                  {
-                    definition: 'Not easily upset or excited.',
-                    example: 'A placid lake at dawn.',
-                    synonyms: ['calm', 'tranquil'],
-                    antonyms: ['agitated'],
-                  },
-                ],
-              },
-            ],
-          },
-        ]),
+        body: JSON.stringify({
+          word: 'placid',
+          entries: [
+            {
+              partOfSpeech: 'adjective',
+              pronunciations: [{ type: 'ipa', text: '/ˈplasɪd/' }],
+              senses: [
+                {
+                  definition: 'Not easily upset or excited.',
+                  examples: ['A placid lake at dawn.'],
+                  synonyms: ['calm', 'tranquil'],
+                  antonyms: ['agitated'],
+                },
+              ],
+            },
+          ],
+        }),
       }),
     );
 
@@ -189,19 +197,17 @@ const NOVEL_ADJECTIVE_DEFINITION = 'New or unusual in an interesting way.';
 const NOVEL_NOUN_DEFINITION = 'A long fictional narrative in prose.';
 
 async function mockNovelApi(page: Page) {
-  await page.route('https://api.dictionaryapi.dev/**', (route) =>
+  await page.route('https://freedictionaryapi.com/**', (route) =>
     route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify([
-        {
-          word: 'novel',
-          meanings: [
-            { partOfSpeech: 'adjective', definitions: [{ definition: NOVEL_ADJECTIVE_DEFINITION }] },
-            { partOfSpeech: 'noun', definitions: [{ definition: NOVEL_NOUN_DEFINITION }] },
-          ],
-        },
-      ]),
+      body: JSON.stringify({
+        word: 'novel',
+        entries: [
+          { partOfSpeech: 'adjective', senses: [{ definition: NOVEL_ADJECTIVE_DEFINITION }] },
+          { partOfSpeech: 'noun', senses: [{ definition: NOVEL_NOUN_DEFINITION }] },
+        ],
+      }),
     }),
   );
 }
@@ -209,7 +215,7 @@ async function mockNovelApi(page: Page) {
 test.describe('Dictionary lookup retry', () => {
   test('recovers automatically when the first request fails but a retry succeeds', async ({ page }) => {
     let attempt = 0;
-    await page.route('https://api.dictionaryapi.dev/**', (route) => {
+    await page.route('https://freedictionaryapi.com/**', (route) => {
       attempt += 1;
       if (attempt === 1) {
         return route.abort('failed');
@@ -217,9 +223,10 @@ test.describe('Dictionary lookup retry', () => {
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify([
-          { word: MOCK_WORD, meanings: [{ partOfSpeech: MOCK_PART_OF_SPEECH, definitions: [{ definition: MOCK_DEFINITION }] }] },
-        ]),
+        body: JSON.stringify({
+          word: MOCK_WORD,
+          entries: [{ partOfSpeech: MOCK_PART_OF_SPEECH, senses: [{ definition: MOCK_DEFINITION }] }],
+        }),
       });
     });
 
@@ -231,7 +238,7 @@ test.describe('Dictionary lookup retry', () => {
 
   test('falls back to manual entry if both the request and its retry fail', async ({ page }) => {
     let attempt = 0;
-    await page.route('https://api.dictionaryapi.dev/**', (route) => {
+    await page.route('https://freedictionaryapi.com/**', (route) => {
       attempt += 1;
       return route.abort('failed');
     });

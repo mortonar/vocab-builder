@@ -1,7 +1,7 @@
 # Vocab Builder
 
 A personal vocabulary app built with [Expo](https://expo.dev) and [Expo Router](https://docs.expo.dev/router/introduction/).
-Look up words (via the [Free Dictionary API](https://dictionaryapi.dev/), with a manual-entry fallback),
+Look up words (via [freedictionaryapi.com](https://freedictionaryapi.com/), with a manual-entry fallback),
 save them to your own word list, and review your definitions and quiz stats over time.
 Words are stored locally on-device (via `AsyncStorage`) — there's no backend.
 

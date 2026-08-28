@@ -14,22 +14,24 @@ const WORD_BANK: { word: string; partOfSpeech: string; definition: string }[] = 
 ];
 
 async function mockDictionaryApi(page: Page) {
-  await page.route('https://api.dictionaryapi.dev/**', (route) => {
+  await page.route('https://freedictionaryapi.com/**', (route) => {
     const url = new URL(route.request().url());
     const requestedWord = decodeURIComponent(url.pathname.split('/').pop() ?? '');
     const entry = WORD_BANK.find((item) => item.word === requestedWord);
     if (!entry) {
-      return route.fulfill({ status: 404 });
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ word: requestedWord, entries: [] }),
+      });
     }
     return route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify([
-        {
-          word: entry.word,
-          meanings: [{ partOfSpeech: entry.partOfSpeech, definitions: [{ definition: entry.definition }] }],
-        },
-      ]),
+      body: JSON.stringify({
+        word: entry.word,
+        entries: [{ partOfSpeech: entry.partOfSpeech, senses: [{ definition: entry.definition }] }],
+      }),
     });
   });
 }
