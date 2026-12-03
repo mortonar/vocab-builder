@@ -44,6 +44,9 @@ export function TypeaheadInput({
       <TextInput
         value={value}
         onChangeText={onChangeText}
+        // Keep Android autofill out: it otherwise copies text between the app's fields.
+        autoComplete="off"
+        importantForAutofill="no"
         onSubmitEditing={onSubmitEditing}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setTimeout(() => setIsFocused(false), 150)}
