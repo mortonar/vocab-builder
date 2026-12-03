@@ -53,6 +53,9 @@ export function VocabListScreen() {
           <TextInput
             value={query}
             onChangeText={setQuery}
+            // Keep Android autofill out: it otherwise copies text between the app's fields.
+            autoComplete="off"
+            importantForAutofill="no"
             placeholder="Search your words"
             placeholderTextColor={theme.textSecondary}
             style={[styles.search, { color: theme.text, backgroundColor: theme.backgroundElement }]}

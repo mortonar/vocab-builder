@@ -61,6 +61,9 @@ export function WordDetailScreen({ id }: WordDetailScreenProps) {
           <TextInput
             value={draftDefinition}
             onChangeText={setDraftDefinition}
+            // Keep Android autofill out: it otherwise copies text between the app's fields.
+            autoComplete="off"
+            importantForAutofill="no"
             multiline
             style={[
               styles.definitionInput,
@@ -155,6 +158,9 @@ export function WordDetailScreen({ id }: WordDetailScreenProps) {
             <TextInput
               value={draftNote}
               onChangeText={setDraftNote}
+              // Keep Android autofill out: it otherwise copies text between the app's fields.
+              autoComplete="off"
+              importantForAutofill="no"
               multiline
               placeholder="Add a note"
               placeholderTextColor={theme.textSecondary}

@@ -208,6 +208,9 @@ export function DictionaryScreen() {
               <TextInput
                 value={manualDefinition}
                 onChangeText={setManualDefinition}
+                // Keep Android autofill out: it otherwise copies text between the app's fields.
+                autoComplete="off"
+                importantForAutofill="no"
                 placeholder="Your definition"
                 placeholderTextColor={theme.textSecondary}
                 multiline
