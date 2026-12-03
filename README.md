@@ -52,6 +52,22 @@ To run the actual native app on your phone (not just the web build) without doin
 
 Your phone needs to be on the same Wi-Fi network/subnet as the machine running the dev server.
 
+## Android APK
+
+The **Android APK** GitHub Actions workflow (`.github/workflows/android-apk.yml`) builds an
+installable APK on every push to `main`. No Expo account or Android Studio needed.
+
+1. Open the repo's **Actions** tab and pick the latest "Android APK" run (about 15–25 min).
+2. Download **VocabBuilder-android-apk** under *Artifacts* (a zip containing the `.apk`).
+3. Copy the `.apk` to your phone and open it; allow installs from that source the first time.
+
+Push a version tag (`git tag v1.0.0 && git push origin v1.0.0`) to also publish the APK as a
+GitHub Release with a permanent download link. You can start a build by hand from
+Actions → Android APK → *Run workflow*.
+
+The APK is signed with the default debug key, which is fine for your own devices and testers.
+Play Store releases need a real signing key (for example via an EAS production build).
+
 ## Testing
 
 Browser integration tests are written with [Playwright](https://playwright.dev/) and drive the
