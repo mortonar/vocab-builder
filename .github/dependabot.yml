@@ -1,0 +1,12 @@
+version: 2
+updates:
+  # Keeps the pinned GitHub Actions in .github/workflows up to date.
+  # npm packages are left to `npx expo install --fix`, because Expo pins
+  # versions per SDK and generic version bumps would break the build.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

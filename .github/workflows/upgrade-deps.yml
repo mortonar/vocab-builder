@@ -1,0 +1,57 @@
+name: Upgrade dependencies (one-off)
+
+# Temporary job: runs the Expo SDK 58 upgrade on this branch, prints the
+# results, and commits the updated package files back. Removed after use.
+
+on:
+  push:
+    branches: [chore/expo-58-ci-hardening]
+
+permissions:
+  contents: write
+
+jobs:
+  upgrade:
+    if: contains(github.event.head_commit.message, '[run-upgrade]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Before - outdated and audit
+        run: |
+          npm ci
+          npm outdated || true
+          npm audit || true
+
+      - name: Upgrade to Expo SDK 58 and align Expo packages
+        run: |
+          npx expo install expo@^58.0.0 --fix
+          npx expo install --fix
+
+      - name: Update other packages within their current major versions
+        run: npm update
+
+      - name: Fix non-breaking audit findings
+        run: npm audit fix || true
+
+      - name: After - outdated, audit, doctor, type check
+        run: |
+          npm ci
+          echo "::group::npm outdated"; npm outdated || true; echo "::endgroup::"
+          echo "::group::npm audit"; npm audit || true; echo "::endgroup::"
+          echo "::group::expo-doctor"; npx expo-doctor@latest || true; echo "::endgroup::"
+          echo "::group::tsc"; npx tsc --noEmit || true; echo "::endgroup::"
+          git diff --stat
+
+      - name: Commit updated package files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json app.json tsconfig.json
+          git commit -m "Upgrade to Expo SDK 58 and update dependencies" || echo "Nothing to commit"
+          git push
