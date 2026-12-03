@@ -14,7 +14,9 @@ export default function RootLayout() {
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
         {hasHydrated ? (
           <View style={{ flex: 1 }}>
-            <Stack>
+            {/* SDK 58 makes Stack headers transparent on iOS 26+, letting content slide
+                underneath them; these screens are laid out for an opaque header. */}
+            <Stack screenOptions={{ headerTransparent: false }}>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               <Stack.Screen name="word/[id]" options={{ title: 'Word' }} />
               <Stack.Screen name="quiz/session" options={{ title: 'Quiz', headerBackVisible: false }} />

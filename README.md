@@ -55,18 +55,30 @@ Your phone needs to be on the same Wi-Fi network/subnet as the machine running t
 ## Android APK
 
 The **Android APK** GitHub Actions workflow (`.github/workflows/android-apk.yml`) builds an
-installable APK on every push to `main`. No Expo account or Android Studio needed.
+installable APK on every push to `main` and on every pull request. No Expo account or Android
+Studio needed.
 
-1. Open the repo's **Actions** tab and pick the latest "Android APK" run (about 15–25 min).
-2. Download **VocabBuilder-android-apk** under *Artifacts* (a zip containing the `.apk`).
-3. Copy the `.apk` to your phone and open it; allow installs from that source the first time.
+1. Open the repo's **Actions** tab and pick the latest "Android APK" run.
+2. Download the `VocabBuilder-….apk` file under *Artifacts*.
+3. Open it on your phone; allow installs from that source the first time.
 
-Push a version tag (`git tag v1.0.0 && git push origin v1.0.0`) to also publish the APK as a
-GitHub Release with a permanent download link. You can start a build by hand from
-Actions → Android APK → *Run workflow*.
+Day-to-day builds target 64-bit ARM phones only (`arm64-v8a`), which keeps them fast. Push a
+version tag (`git tag v1.0.0 && git push origin v1.0.0`) to build for all CPU types (adding
+older 32-bit phones and x86 emulators) and publish the APK as a GitHub Release with a permanent
+download link. You can also start a build by hand from Actions → Android APK → *Run workflow*,
+optionally ticking "all_abis".
 
-The APK is signed with the default debug key, which is fine for your own devices and testers.
-Play Store releases need a real signing key (for example via an EAS production build).
+The APK is signed with React Native's default debug key, which is fine for your own devices and
+testers. Play Store releases need a real signing key (for example via an EAS production build).
+
+## Checks
+
+The **Checks** workflow runs on every push to `main` and every pull request: TypeScript type
+check, `expo-doctor`, and `npm audit` (fails on high or critical advisories in app dependencies).
+Dependabot keeps the pinned GitHub Actions versions current.
+
+To upgrade to a future Expo SDK, follow Expo's upgrade guide; `npx expo install --fix` aligns
+the Expo-managed packages with the installed SDK.
 
 ## Testing
 

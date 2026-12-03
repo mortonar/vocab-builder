@@ -1,0 +1,50 @@
+name: Checks
+
+# Fast checks on every push to main and every pull request:
+# type check, Expo's project health check, and a dependency security audit.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Type check, Expo doctor, audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Expo doctor
+        run: npx expo-doctor@latest
+
+      - name: Security audit (app dependencies, fails on high/critical)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Security audit (all dependencies, report only)
+        if: always()
+        run: npm audit || true

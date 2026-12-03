@@ -1,21 +1,32 @@
 name: Android APK
 
 # Builds an installable Android APK on GitHub's servers.
-#  - Every push to main → APK attached to the run (Actions tab → run → Artifacts)
+#  - Every push to main and every pull request → APK attached to the run
+#    (Actions tab → run → Artifacts; it downloads as the .apk itself)
 #  - Push a tag like v1.0.0 → APK also published as a GitHub Release (permanent link)
 #  - Or run it by hand: Actions tab → "Android APK" → Run workflow
 #
-# The APK is signed with the default debug key: fine for your own devices and
-# testers, not for the Play Store (use an EAS production build for that).
+# Day-to-day builds target 64-bit ARM only (arm64-v8a), which covers modern phones
+# and roughly halves build time. Tagged releases, or a manual run with
+# "all_abis" ticked, also include 32-bit ARM and x86/x86_64 (emulators).
+#
+# The APK is signed with React Native's default debug key: fine for your own
+# devices and testers, not for the Play Store.
 
 on:
   push:
     branches: [main]
     tags: ['v*']
+  pull_request:
   workflow_dispatch:
+    inputs:
+      all_abis:
+        description: 'Build for all CPU types (slower; adds 32-bit ARM and x86 emulators)'
+        type: boolean
+        default: false
 
 permissions:
-  contents: write # needed to publish a Release on tags
+  contents: read
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -28,22 +39,24 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: npm
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Setup Gradle (with caching)
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
       - name: Install dependencies
         run: npm ci
@@ -55,7 +68,22 @@ jobs:
 
       - name: Build release APK
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon
+        env:
+          ALL_ABIS: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.all_abis }}
+        run: |
+          if [ "$ALL_ABIS" = "true" ]; then
+            ABIS=armeabi-v7a,arm64-v8a,x86,x86_64
+          else
+            ABIS=arm64-v8a
+          fi
+          echo "Building for: $ABIS"
+          ./gradlew assembleRelease --no-daemon --build-cache -PreactNativeArchitectures=$ABIS
+
+      - name: List Android permissions in the final APK
+        run: |
+          MANIFEST=$(find android/app/build/intermediates -path '*release*' -name AndroidManifest.xml | grep -i merged | head -1)
+          echo "Merged manifest: $MANIFEST"
+          tr '\n' ' ' < "$MANIFEST" | grep -o '<uses-permission[^>]*>' | grep -o 'android:name="[^"]*"' | sort -u
 
       - name: Name the APK
         run: |
@@ -65,15 +93,30 @@ jobs:
           ls -la out
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: VocabBuilder-android-apk
           path: out/*.apk
+          archive: false # download the .apk directly instead of a zip
           retention-days: 30
 
-      - name: Publish GitHub Release (tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+  release:
+    name: Publish GitHub Release
+    needs: apk
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # only this job may create the Release
+    steps:
+      - name: Download APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: VocabBuilder-*.apk
+          path: out
+          merge-multiple: true
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           files: out/*.apk
+          fail_on_unmatched_files: true
           generate_release_notes: true
