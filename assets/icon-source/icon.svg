@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Full app icon: square, opaque (the OS rounds the corners). -->
+  <rect width="100" height="100" fill="#3B3FB6"/>
+  <g transform="translate(-1 6)">
+    <path d="M22 37 Q36 31 49 37 L49 73 Q36 67 22 73 Z" fill="#FFFFFF"/>
+    <path d="M51 37 Q64 31 78 37 L78 73 Q64 67 51 73 Z" fill="#FFFFFF"/>
+    <path d="M27 46 Q36 42.5 44 46 M27 53 Q36 49.5 44 53 M27 60 Q36 56.5 44 60 M56 46 Q64 42.5 73 46 M56 53 Q64 49.5 73 53" stroke="#C9CBF2" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <path d="M71 15 L73.6 21.4 L80 24 L73.6 26.6 L71 33 L68.4 26.6 L62 24 L68.4 21.4 Z" fill="#FFC94D"/>
+  </g>
+</svg>
