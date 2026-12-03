@@ -66,9 +66,6 @@ jobs:
         env:
           CI: 1
 
-      - name: List Android permissions requested by the app
-        run: grep -o 'android:name="android.permission[^"]*"' android/app/src/main/AndroidManifest.xml | sort -u
-
       - name: Build release APK
         working-directory: android
         env:
@@ -81,6 +78,12 @@ jobs:
           fi
           echo "Building for: $ABIS"
           ./gradlew assembleRelease --no-daemon --build-cache -PreactNativeArchitectures=$ABIS
+
+      - name: List Android permissions in the final APK
+        run: |
+          MANIFEST=$(find android/app/build/intermediates -path '*release*' -name AndroidManifest.xml | grep -i merged | head -1)
+          echo "Merged manifest: $MANIFEST"
+          tr '\n' ' ' < "$MANIFEST" | grep -o '<uses-permission[^>]*>' | grep -o 'android:name="[^"]*"' | sort -u
 
       - name: Name the APK
         run: |
