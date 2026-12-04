@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ClearButton } from '@/components/ClearButton';
@@ -29,7 +29,7 @@ export function TypeaheadInput({
   // list stays open: the screen keeps the field focused when something is tapped,
   // and filling in the picked word brings up a fresh list of matches for it.
   const [dismissed, setDismissed] = useState(false);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const debouncedValue = useDebouncedValue(value, 120);
 
   useEffect(() => {
