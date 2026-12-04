@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { SpeakButton } from '@/components/SpeakButton';
@@ -35,6 +35,8 @@ export function DictionaryScreen() {
   async function handleLookup(word?: string) {
     const trimmed = (word ?? query).trim();
     if (!trimmed) return;
+    // Closes the keyboard and, with it, the suggestion list (e.g. after tapping Look up).
+    Keyboard.dismiss();
     setQuery(trimmed);
     setPhase('loading');
     setAddedId(null);

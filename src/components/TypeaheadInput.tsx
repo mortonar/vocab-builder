@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ClearButton } from '@/components/ClearButton';
@@ -25,6 +25,11 @@ export function TypeaheadInput({
   const theme = useTheme();
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [isFocused, setIsFocused] = useState(false);
+  // Closed after a pick or a search, until the user types again. Without this the
+  // list stays open: the screen keeps the field focused when something is tapped,
+  // and filling in the picked word brings up a fresh list of matches for it.
+  const [dismissed, setDismissed] = useState(false);
+  const inputRef = useRef<TextInput>(null);
   const debouncedValue = useDebouncedValue(value, 120);
 
   useEffect(() => {
@@ -37,17 +42,31 @@ export function TypeaheadInput({
     };
   }, [debouncedValue]);
 
-  const showDropdown = isFocused && suggestions.length > 0;
+  const showDropdown = isFocused && !dismissed && suggestions.length > 0;
+
+  function closeDropdown() {
+    setDismissed(true);
+    inputRef.current?.blur();
+  }
+
+  function handleChangeText(text: string) {
+    setDismissed(false);
+    onChangeText(text);
+  }
 
   return (
     <View style={styles.container}>
       <TextInput
+        ref={inputRef}
         value={value}
-        onChangeText={onChangeText}
+        onChangeText={handleChangeText}
         // Keep Android autofill out: it otherwise copies text between the app's fields.
         autoComplete="off"
         importantForAutofill="no"
-        onSubmitEditing={onSubmitEditing}
+        onSubmitEditing={() => {
+          closeDropdown();
+          onSubmitEditing?.();
+        }}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setTimeout(() => setIsFocused(false), 150)}
         placeholder={placeholder}
@@ -57,13 +76,19 @@ export function TypeaheadInput({
         autoCapitalize="none"
         returnKeyType="search"
       />
-      {value.length > 0 ? <ClearButton onPress={() => onChangeText('')} /> : null}
+      {value.length > 0 ? <ClearButton onPress={() => handleChangeText('')} /> : null}
       {showDropdown ? (
-        <View style={[styles.dropdown, { backgroundColor: theme.backgroundElement }]}>
+        <View
+          testID="typeahead-suggestions"
+          style={[styles.dropdown, { backgroundColor: theme.backgroundElement }]}
+        >
           {suggestions.map((word) => (
             <Pressable
               key={word}
-              onPress={() => onSelectSuggestion(word)}
+              onPress={() => {
+                closeDropdown();
+                onSelectSuggestion(word);
+              }}
               style={({ pressed }) => [
                 styles.suggestionRow,
                 { backgroundColor: pressed ? theme.backgroundSelected : 'transparent' },
