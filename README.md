@@ -55,21 +55,36 @@ Your phone needs to be on the same Wi-Fi network/subnet as the machine running t
 ## Android APK
 
 The **Android APK** GitHub Actions workflow (`.github/workflows/android-apk.yml`) builds an
-installable APK on every push to `main` and on every pull request. No Expo account or Android
+installable APK on every pull request and every push to `main`. No Expo account or Android
 Studio needed.
 
-1. Open the repo's **Actions** tab and pick the latest "Android APK" run.
-2. Download the `VocabBuilder-….apk` file under *Artifacts*.
-3. Open it on your phone; allow installs from that source the first time.
+- **Every merge to `main`** is published as a [GitHub Release](../../releases), versioned
+  `1.0.<build number>` (major and minor come from `app.json`), so each one installs as an
+  update over the last.
+- **Pull requests** attach a test APK to their run: Actions → the PR's "Android APK" run →
+  *Artifacts*.
+- **A version tag** (`git tag v2.0.0 && git push origin v2.0.0`) publishes a Release built for
+  every CPU type, adding older 32-bit phones and x86 emulators. Everyday builds are 64-bit ARM
+  only (`arm64-v8a`), which covers modern phones and keeps builds fast.
 
-Day-to-day builds target 64-bit ARM phones only (`arm64-v8a`), which keeps them fast. Push a
-version tag (`git tag v1.0.0 && git push origin v1.0.0`) to build for all CPU types (adding
-older 32-bit phones and x86 emulators) and publish the APK as a GitHub Release with a permanent
-download link. You can also start a build by hand from Actions → Android APK → *Run workflow*,
-optionally ticking "all_abis".
+### Automatic updates on your phone (Obtainium)
 
-The APK is signed with React Native's default debug key, which is fine for your own devices and
-testers. Play Store releases need a real signing key (for example via an EAS production build).
+[Obtainium](https://github.com/ImranR98/Obtainium) is a free, open-source Android app that
+watches GitHub Releases and installs new versions.
+
+1. Install Obtainium from its [Releases page](https://github.com/ImranR98/Obtainium/releases)
+   or F-Droid.
+2. In Obtainium, tap **Add app**, paste `https://github.com/mortonar/vocab-builder`, and tap
+   **Add**. No GitHub sign-in is needed because the repo is public.
+3. If Vocab Builder is already installed from an earlier APK, Obtainium recognises it.
+   Otherwise tap **Install**.
+
+Obtainium checks for new Releases in the background and notifies you, or installs updates
+itself if you turn that on in its settings.
+
+The APK is signed with React Native's default debug key, which is fine for your own devices
+and testers. Play Store releases need a real signing key (for example via an EAS production
+build).
 
 ## Checks
 

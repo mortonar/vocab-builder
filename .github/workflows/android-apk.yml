@@ -1,10 +1,16 @@
 name: Android APK
 
 # Builds an installable Android APK on GitHub's servers.
-#  - Every push to main and every pull request → APK attached to the run
+#  - Every pull request → APK attached to the run
 #    (Actions tab → run → Artifacts; it downloads as the .apk itself)
-#  - Push a tag like v1.0.0 → APK also published as a GitHub Release (permanent link)
+#  - Every push to main (each merged PR) → also published as a GitHub Release,
+#    which Obtainium on your phone watches to install updates (see README)
+#  - Push a tag like v2.0.0 → a Release built for every CPU type
 #  - Or run it by hand: Actions tab → "Android APK" → Run workflow
+#
+# Each build is versioned <major>.<minor>.<build number>, e.g. 1.0.27, taking
+# major.minor from app.json and the build number from this workflow's run
+# number, so every build installs as an update over the previous one.
 #
 # Day-to-day builds target 64-bit ARM only (arm64-v8a), which covers modern phones
 # and roughly halves build time. Tagged releases, or a manual run with
@@ -37,6 +43,8 @@ jobs:
     name: Build APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,6 +68,22 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Set build version
+        id: version
+        run: |
+          VERSION=$(node -e '
+            const fs = require("fs");
+            const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            const [major = "1", minor = "0"] = String(app.expo.version).split(".");
+            const build = Number(process.env.GITHUB_RUN_NUMBER);
+            app.expo.version = `${major}.${minor}.${build}`;
+            app.expo.android = { ...app.expo.android, versionCode: build };
+            fs.writeFileSync("app.json", JSON.stringify(app, null, 2));
+            console.log(app.expo.version);
+          ')
+          echo "Version $VERSION (versionCode $GITHUB_RUN_NUMBER)"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install
@@ -86,10 +110,11 @@ jobs:
           tr '\n' ' ' < "$MANIFEST" | grep -o '<uses-permission[^>]*>' | grep -o 'android:name="[^"]*"' | sort -u
 
       - name: Name the APK
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          VERSION=$(node -p "require('./app.json').expo.version")
           mkdir -p out
-          cp android/app/build/outputs/apk/release/app-release.apk "out/VocabBuilder-${VERSION}-${GITHUB_SHA::7}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "out/VocabBuilder-${VERSION}.apk"
           ls -la out
 
       - name: Upload APK artifact
@@ -102,7 +127,7 @@ jobs:
   release:
     name: Publish GitHub Release
     needs: apk
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     permissions:
       contents: write # only this job may create the Release
@@ -117,6 +142,13 @@ jobs:
       - name: Publish Release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
+          # main: a new tag per build (v1.0.27). Tags created with the workflow's
+          # own token don't start new workflow runs, so this doesn't loop.
+          # A pushed v* tag keeps its own name.
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', needs.apk.outputs.version) }}
+          name: Vocab Builder ${{ needs.apk.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
           files: out/*.apk
           fail_on_unmatched_files: true
           generate_release_notes: true
