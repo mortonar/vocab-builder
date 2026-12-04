@@ -30,6 +30,14 @@ export function TypeaheadInput({
   // and filling in the picked word brings up a fresh list of matches for it.
   const [dismissed, setDismissed] = useState(false);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  // Blur is applied after a short delay so a tap on a suggestion lands first.
+  // Focusing again cancels it; otherwise a quick re-tap would be undone by the
+  // late blur and the list would stay closed while the field is focused.
+  const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (blurTimer.current) clearTimeout(blurTimer.current);
+  }, []);
   const debouncedValue = useDebouncedValue(value, 120);
 
   useEffect(() => {
@@ -67,8 +75,14 @@ export function TypeaheadInput({
           closeDropdown();
           onSubmitEditing?.();
         }}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setTimeout(() => setIsFocused(false), 150)}
+        onFocus={() => {
+          if (blurTimer.current) clearTimeout(blurTimer.current);
+          blurTimer.current = null;
+          setIsFocused(true);
+        }}
+        onBlur={() => {
+          blurTimer.current = setTimeout(() => setIsFocused(false), 150);
+        }}
         placeholder={placeholder}
         placeholderTextColor={theme.textSecondary}
         style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
