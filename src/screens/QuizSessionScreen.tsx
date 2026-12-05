@@ -117,7 +117,11 @@ export function QuizSessionScreen() {
   const remainingDefinitions = definitionOrder.filter((word) => !matchedInBatch.has(word.id));
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+    // Scrollable so full-length definitions never get cut off on small screens.
+    <ScrollView
+      style={{ flex: 1, backgroundColor: theme.background }}
+      contentContainerStyle={styles.batchContent}
+    >
       <Text style={[styles.progress, { color: theme.textSecondary }]}>
         Batch {batchIndex + 1} of {batches.length}
       </Text>
@@ -149,14 +153,12 @@ export function QuizSessionScreen() {
                 selectedDefinitionId === word.id && { backgroundColor: theme.backgroundSelected },
               ]}
             >
-              <Text style={[styles.chipText, { color: theme.text }]} numberOfLines={4}>
-                {word.definition}
-              </Text>
+              <Text style={[styles.chipText, { color: theme.text }]}>{word.definition}</Text>
             </Pressable>
           ))}
         </View>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -164,7 +166,8 @@ const styles = StyleSheet.create({
   container: { flex: 1, padding: Spacing.three },
   progress: { fontSize: 14, marginBottom: Spacing.two },
   mismatchText: { color: '#D64545', fontSize: 14, marginBottom: Spacing.two },
-  columns: { flexDirection: 'row', gap: Spacing.two, flex: 1 },
+  batchContent: { padding: Spacing.three, flexGrow: 1 },
+  columns: { flexDirection: 'row', gap: Spacing.two, alignItems: 'flex-start' },
   column: { flex: 1, gap: Spacing.two },
   chip: { borderRadius: 10, padding: Spacing.two, minHeight: 56, justifyContent: 'center' },
   chipText: { fontSize: 14 },

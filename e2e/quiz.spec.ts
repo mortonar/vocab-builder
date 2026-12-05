@@ -13,11 +13,21 @@ const WORD_BANK: { word: string; partOfSpeech: string; definition: string }[] = 
   { word: 'gregarious', partOfSpeech: 'adjective', definition: 'Fond of company; sociable.' },
 ];
 
+// Long enough to be clamped if the quiz ever truncates definitions again.
+const LONG_ENTRY = {
+  word: 'perspicacious',
+  partOfSpeech: 'adjective',
+  definition:
+    'Having a ready insight into and understanding of things; able to notice and grasp subtle details, ' +
+    'hidden motives, or underlying connections that most other people would overlook, especially in ' +
+    'complicated, ambiguous, or fast-moving situations where careful judgment is required to see clearly.',
+};
+
 async function mockDictionaryApi(page: Page) {
   await page.route('https://freedictionaryapi.com/**', (route) => {
     const url = new URL(route.request().url());
     const requestedWord = decodeURIComponent(url.pathname.split('/').pop() ?? '');
-    const entry = WORD_BANK.find((item) => item.word === requestedWord);
+    const entry = [...WORD_BANK, LONG_ENTRY].find((item) => item.word === requestedWord);
     if (!entry) {
       return route.fulfill({
         status: 200,
@@ -146,5 +156,23 @@ test.describe('Taking a quiz', () => {
 
     await page.getByText('ephemeral', { exact: true }).click();
     await expect(page.getByText('Answered correctly 1/1 times in quizzes', { exact: true })).toBeVisible();
+  });
+
+  test('shows long definitions in full without truncation', async ({ page }) => {
+    await mockDictionaryApi(page);
+    await addWord(page, LONG_ENTRY.word);
+    await startQuiz(page);
+
+    const definitionText = page
+      .getByTestId('quiz-definitions-column')
+      .getByText(LONG_ENTRY.definition, { exact: true });
+    await expect(definitionText).toBeVisible();
+    const isClipped = await definitionText.evaluate(
+      (el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1,
+    );
+    expect(isClipped).toBe(false);
+
+    await completeQuiz(page, { ...SEED_DEFINITIONS, [LONG_ENTRY.word]: LONG_ENTRY.definition });
+    await expect(page.getByText('3 / 3 correct', { exact: true })).toBeVisible();
   });
 });
