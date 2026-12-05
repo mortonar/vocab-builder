@@ -13,6 +13,8 @@ interface TypeaheadInputProps {
   onSelectSuggestion: (word: string) => void;
   onSubmitEditing?: () => void;
   placeholder?: string;
+  /** Where the suggestion list opens. Use 'above' when the field sits at the bottom of the screen. */
+  dropdownPlacement?: 'below' | 'above';
 }
 
 export function TypeaheadInput({
@@ -21,6 +23,7 @@ export function TypeaheadInput({
   onSelectSuggestion,
   onSubmitEditing,
   placeholder,
+  dropdownPlacement = 'below',
 }: TypeaheadInputProps) {
   const theme = useTheme();
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -51,6 +54,8 @@ export function TypeaheadInput({
   }, [debouncedValue]);
 
   const showDropdown = isFocused && !dismissed && suggestions.length > 0;
+  // Opening upwards, list the best match last so it sits next to the field.
+  const orderedSuggestions = dropdownPlacement === 'above' ? [...suggestions].reverse() : suggestions;
 
   function closeDropdown() {
     setDismissed(true);
@@ -94,9 +99,13 @@ export function TypeaheadInput({
       {showDropdown ? (
         <View
           testID="typeahead-suggestions"
-          style={[styles.dropdown, { backgroundColor: theme.backgroundElement }]}
+          style={[
+            styles.dropdown,
+            dropdownPlacement === 'above' ? styles.dropdownAbove : styles.dropdownBelow,
+            { backgroundColor: theme.backgroundElement },
+          ]}
         >
-          {suggestions.map((word) => (
+          {orderedSuggestions.map((word) => (
             <Pressable
               key={word}
               onPress={() => {
@@ -128,15 +137,15 @@ const styles = StyleSheet.create({
   },
   dropdown: {
     position: 'absolute',
-    top: '100%',
     left: 0,
     right: 0,
-    marginTop: Spacing.one,
     borderRadius: 10,
     paddingVertical: Spacing.one,
     zIndex: 20,
     elevation: 4,
   },
+  dropdownBelow: { top: '100%', marginTop: Spacing.one },
+  dropdownAbove: { bottom: '100%', marginBottom: Spacing.one },
   suggestionRow: { paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
   suggestionText: { fontSize: 15 },
 });
