@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 
 import { ClearButton } from '@/components/ClearButton';
 import { EmptyState } from '@/components/EmptyState';
@@ -29,6 +30,7 @@ function practiceScore(word: VocabWord): number {
 export function VocabListScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const headerHeight = useHeaderHeight();
   const words = useVocabStore((state) => state.words);
   const [query, setQuery] = useState('');
   const [sortMode, setSortMode] = useState<SortMode>('alpha');
@@ -47,8 +49,51 @@ export function VocabListScreen() {
   }, [sortedWords, query]);
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <View style={styles.header}>
+    <KeyboardAvoidingView
+      behavior="padding"
+      keyboardVerticalOffset={headerHeight}
+      style={[styles.container, { backgroundColor: theme.background }]}
+    >
+      {sortedWords.length > 0 ? (
+        <View style={styles.sortRow}>
+          {SORT_OPTIONS.map((option) => (
+            <Pressable
+              key={option.mode}
+              onPress={() => setSortMode(option.mode)}
+              style={[
+                styles.sortChip,
+                { backgroundColor: sortMode === option.mode ? theme.backgroundSelected : theme.backgroundElement },
+              ]}
+            >
+              <Text style={[styles.sortChipText, { color: theme.text }]}>{option.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
+      <View style={styles.content}>
+        {sortedWords.length === 0 ? (
+          <EmptyState
+            title="No words yet"
+            message="Use the Dictionary tab to look up and add your first word."
+          />
+        ) : filteredWords.length === 0 ? (
+          <EmptyState title="No matches" message={`Nothing matches "${query}".`} />
+        ) : (
+          <FlatList
+            data={filteredWords}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.listContent}
+            keyboardShouldPersistTaps="handled"
+            renderItem={({ item }) => (
+              <WordListItem word={item} onPress={() => router.push(`/word/${item.id}`)} />
+            )}
+          />
+        )}
+      </View>
+
+      {/* Search sits at the bottom, within reach of the user's thumb. */}
+      <View style={styles.bottomBar}>
         <View style={styles.searchWrap}>
           <TextInput
             value={query}
@@ -71,48 +116,14 @@ export function VocabListScreen() {
           <Text style={[styles.addButtonText, { color: theme.text }]}>+ Add</Text>
         </Pressable>
       </View>
-
-      {sortedWords.length > 0 ? (
-        <View style={styles.sortRow}>
-          {SORT_OPTIONS.map((option) => (
-            <Pressable
-              key={option.mode}
-              onPress={() => setSortMode(option.mode)}
-              style={[
-                styles.sortChip,
-                { backgroundColor: sortMode === option.mode ? theme.backgroundSelected : theme.backgroundElement },
-              ]}
-            >
-              <Text style={[styles.sortChipText, { color: theme.text }]}>{option.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-
-      {sortedWords.length === 0 ? (
-        <EmptyState
-          title="No words yet"
-          message="Use the Dictionary tab to look up and add your first word."
-        />
-      ) : filteredWords.length === 0 ? (
-        <EmptyState title="No matches" message={`Nothing matches "${query}".`} />
-      ) : (
-        <FlatList
-          data={filteredWords}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
-          renderItem={({ item }) => (
-            <WordListItem word={item} onPress={() => router.push(`/word/${item.id}`)} />
-          )}
-        />
-      )}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, paddingHorizontal: Spacing.three, paddingTop: Spacing.three },
-  header: { flexDirection: 'row', gap: Spacing.two, marginBottom: Spacing.three },
+  content: { flex: 1 },
+  bottomBar: { flexDirection: 'row', gap: Spacing.two, paddingVertical: Spacing.two },
   searchWrap: { flex: 1, position: 'relative' },
   search: {
     borderRadius: 10,

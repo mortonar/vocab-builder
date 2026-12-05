@@ -29,6 +29,9 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: true,
+        // The search bars sit at the bottom of their screens; hiding the tab bar
+        // while typing lets them rest directly on top of the keyboard.
+        tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: theme.text,
         tabBarInactiveTintColor: theme.textSecondary,
         tabBarStyle: { backgroundColor: theme.background },
