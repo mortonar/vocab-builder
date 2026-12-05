@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Keyboard,
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useRouter } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 
 import { SpeakButton } from '@/components/SpeakButton';
 import { TypeaheadInput } from '@/components/TypeaheadInput';
@@ -17,6 +28,7 @@ const DEFAULT_PREFERRED_KEY = '0-0';
 export function DictionaryScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const headerHeight = useHeaderHeight();
   const addWord = useVocabStore((state) => state.addWord);
 
   const [query, setQuery] = useState('');
@@ -98,7 +110,130 @@ export function DictionaryScreen() {
     result?.status === 'found' ? result.meanings.reduce((sum, meaning) => sum + meaning.definitions.length, 0) : 0;
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: theme.background }]} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView
+      behavior="padding"
+      keyboardVerticalOffset={headerHeight}
+      style={[styles.container, { backgroundColor: theme.background }]}
+    >
+      <ScrollView
+        style={styles.results}
+        contentContainerStyle={styles.resultsContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        {phase === 'loading' ? <ActivityIndicator style={styles.spinner} color={theme.text} /> : null}
+
+        {phase === 'result' && result?.status === 'found' ? (
+          <View style={[styles.resultCard, { backgroundColor: theme.backgroundElement }]}>
+            <View style={styles.wordRow}>
+              <Text style={[styles.resultWord, { color: theme.text }]}>{result.word}</Text>
+              {result.phonetic ? (
+                <Text style={[styles.phoneticText, { color: theme.textSecondary }]}>{result.phonetic}</Text>
+              ) : null}
+              <SpeakButton word={result.word} />
+            </View>
+
+            {definitionCount > 1 ? (
+              <Text style={[styles.chooseHint, { color: theme.textSecondary }]}>
+                Choose which definition to save:
+              </Text>
+            ) : null}
+
+            {result.meanings.map((meaning, meaningIndex) => (
+              <View key={`${meaning.partOfSpeech}-${meaningIndex}`} style={styles.meaningBlock}>
+                <Text style={[styles.resultPartOfSpeech, { color: theme.textSecondary }]}>{meaning.partOfSpeech}</Text>
+                {meaning.definitions.map((definition, definitionIndex) => {
+                  const key = `${meaningIndex}-${definitionIndex}`;
+                  const selected = key === preferredKey;
+                  return (
+                    <Pressable
+                      key={key}
+                      onPress={() => setPreferredKey(key)}
+                      style={[
+                        styles.definitionOption,
+                        { backgroundColor: selected ? theme.backgroundSelected : 'transparent' },
+                      ]}
+                    >
+                      {definitionCount > 1 ? (
+                        <Text style={[styles.radioIndicator, { color: theme.textSecondary }]}>
+                          {selected ? '●' : '○'}
+                        </Text>
+                      ) : null}
+                      <View style={styles.definitionTextBlock}>
+                        <Text style={[styles.resultDefinition, { color: theme.text }]}>{definition.definition}</Text>
+                        {definition.example ? (
+                          <Text style={[styles.exampleText, { color: theme.textSecondary }]}>
+                            “{definition.example}”
+                          </Text>
+                        ) : null}
+                        {definition.synonyms.length > 0 ? (
+                          <Text style={[styles.synonymsText, { color: theme.textSecondary }]}>
+                            Synonyms: {definition.synonyms.join(', ')}
+                          </Text>
+                        ) : null}
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))}
+
+            {addedId ? (
+              <Text style={[styles.successText, { color: theme.text }]}>Added to your word list.</Text>
+            ) : duplicate ? (
+              <Text style={[styles.successText, { color: theme.textSecondary }]}>Already in your word list.</Text>
+            ) : (
+              <Pressable onPress={handleQuickAdd} style={[styles.addButton, { backgroundColor: theme.backgroundSelected }]}>
+                <Text style={[styles.addButtonText, { color: theme.text }]}>+ Add to my words</Text>
+              </Pressable>
+            )}
+          </View>
+        ) : null}
+
+        {phase === 'result' && (result?.status === 'not_found' || result?.status === 'error') ? (
+          <View style={[styles.resultCard, { backgroundColor: theme.backgroundElement }]}>
+            <Text style={[styles.notFoundText, { color: theme.text }]}>
+              {result.status === 'not_found'
+                ? `No dictionary definition found for "${query.trim()}".`
+                : result.message}
+            </Text>
+
+            {addedId ? (
+              <Text style={[styles.successText, { color: theme.text }]}>Added to your word list.</Text>
+            ) : duplicate ? (
+              <Text style={[styles.successText, { color: theme.textSecondary }]}>Already in your word list.</Text>
+            ) : (
+              <View style={styles.manualBlock}>
+                <Text style={[styles.manualLabel, { color: theme.textSecondary }]}>Enter a definition yourself:</Text>
+                <TextInput
+                  value={manualDefinition}
+                  onChangeText={setManualDefinition}
+                  // Keep Android autofill out: it otherwise copies text between the app's fields.
+                  autoComplete="off"
+                  importantForAutofill="no"
+                  placeholder="Your definition"
+                  placeholderTextColor={theme.textSecondary}
+                  multiline
+                  style={[styles.manualInput, { color: theme.text, backgroundColor: theme.backgroundSelected }]}
+                />
+                <Pressable
+                  onPress={handleManualAdd}
+                  style={[styles.addButton, { backgroundColor: theme.backgroundSelected }]}
+                >
+                  <Text style={[styles.addButtonText, { color: theme.text }]}>+ Add with this definition</Text>
+                </Pressable>
+              </View>
+            )}
+          </View>
+        ) : null}
+
+        {addedId ? (
+          <Pressable onPress={() => router.push(`/word/${addedId}`)} style={styles.viewWordLink}>
+            <Text style={[styles.viewWordLinkText, { color: theme.textSecondary }]}>View word details →</Text>
+          </Pressable>
+        ) : null}
+      </ScrollView>
+
+      {/* Search sits at the bottom, within reach of the user's thumb. */}
       <View style={styles.searchRow}>
         <View style={styles.typeaheadWrap}>
           <TypeaheadInput
@@ -113,6 +248,7 @@ export function DictionaryScreen() {
             onSelectSuggestion={(word) => handleLookup(word)}
             onSubmitEditing={() => handleLookup()}
             placeholder="Look up a word"
+            dropdownPlacement="above"
           />
         </View>
         <Pressable
@@ -122,130 +258,21 @@ export function DictionaryScreen() {
           <Text style={[styles.lookupButtonText, { color: theme.text }]}>Look up</Text>
         </Pressable>
       </View>
-
-      {phase === 'loading' ? <ActivityIndicator style={styles.spinner} color={theme.text} /> : null}
-
-      {phase === 'result' && result?.status === 'found' ? (
-        <View style={[styles.resultCard, { backgroundColor: theme.backgroundElement }]}>
-          <View style={styles.wordRow}>
-            <Text style={[styles.resultWord, { color: theme.text }]}>{result.word}</Text>
-            {result.phonetic ? (
-              <Text style={[styles.phoneticText, { color: theme.textSecondary }]}>{result.phonetic}</Text>
-            ) : null}
-            <SpeakButton word={result.word} />
-          </View>
-
-          {definitionCount > 1 ? (
-            <Text style={[styles.chooseHint, { color: theme.textSecondary }]}>
-              Choose which definition to save:
-            </Text>
-          ) : null}
-
-          {result.meanings.map((meaning, meaningIndex) => (
-            <View key={`${meaning.partOfSpeech}-${meaningIndex}`} style={styles.meaningBlock}>
-              <Text style={[styles.resultPartOfSpeech, { color: theme.textSecondary }]}>{meaning.partOfSpeech}</Text>
-              {meaning.definitions.map((definition, definitionIndex) => {
-                const key = `${meaningIndex}-${definitionIndex}`;
-                const selected = key === preferredKey;
-                return (
-                  <Pressable
-                    key={key}
-                    onPress={() => setPreferredKey(key)}
-                    style={[
-                      styles.definitionOption,
-                      { backgroundColor: selected ? theme.backgroundSelected : 'transparent' },
-                    ]}
-                  >
-                    {definitionCount > 1 ? (
-                      <Text style={[styles.radioIndicator, { color: theme.textSecondary }]}>
-                        {selected ? '●' : '○'}
-                      </Text>
-                    ) : null}
-                    <View style={styles.definitionTextBlock}>
-                      <Text style={[styles.resultDefinition, { color: theme.text }]}>{definition.definition}</Text>
-                      {definition.example ? (
-                        <Text style={[styles.exampleText, { color: theme.textSecondary }]}>
-                          “{definition.example}”
-                        </Text>
-                      ) : null}
-                      {definition.synonyms.length > 0 ? (
-                        <Text style={[styles.synonymsText, { color: theme.textSecondary }]}>
-                          Synonyms: {definition.synonyms.join(', ')}
-                        </Text>
-                      ) : null}
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-          ))}
-
-          {addedId ? (
-            <Text style={[styles.successText, { color: theme.text }]}>Added to your word list.</Text>
-          ) : duplicate ? (
-            <Text style={[styles.successText, { color: theme.textSecondary }]}>Already in your word list.</Text>
-          ) : (
-            <Pressable onPress={handleQuickAdd} style={[styles.addButton, { backgroundColor: theme.backgroundSelected }]}>
-              <Text style={[styles.addButtonText, { color: theme.text }]}>+ Add to my words</Text>
-            </Pressable>
-          )}
-        </View>
-      ) : null}
-
-      {phase === 'result' && (result?.status === 'not_found' || result?.status === 'error') ? (
-        <View style={[styles.resultCard, { backgroundColor: theme.backgroundElement }]}>
-          <Text style={[styles.notFoundText, { color: theme.text }]}>
-            {result.status === 'not_found'
-              ? `No dictionary definition found for "${query.trim()}".`
-              : result.message}
-          </Text>
-
-          {addedId ? (
-            <Text style={[styles.successText, { color: theme.text }]}>Added to your word list.</Text>
-          ) : duplicate ? (
-            <Text style={[styles.successText, { color: theme.textSecondary }]}>Already in your word list.</Text>
-          ) : (
-            <View style={styles.manualBlock}>
-              <Text style={[styles.manualLabel, { color: theme.textSecondary }]}>Enter a definition yourself:</Text>
-              <TextInput
-                value={manualDefinition}
-                onChangeText={setManualDefinition}
-                // Keep Android autofill out: it otherwise copies text between the app's fields.
-                autoComplete="off"
-                importantForAutofill="no"
-                placeholder="Your definition"
-                placeholderTextColor={theme.textSecondary}
-                multiline
-                style={[styles.manualInput, { color: theme.text, backgroundColor: theme.backgroundSelected }]}
-              />
-              <Pressable
-                onPress={handleManualAdd}
-                style={[styles.addButton, { backgroundColor: theme.backgroundSelected }]}
-              >
-                <Text style={[styles.addButtonText, { color: theme.text }]}>+ Add with this definition</Text>
-              </Pressable>
-            </View>
-          )}
-        </View>
-      ) : null}
-
-      {addedId ? (
-        <Pressable onPress={() => router.push(`/word/${addedId}`)} style={styles.viewWordLink}>
-          <Text style={[styles.viewWordLinkText, { color: theme.textSecondary }]}>View word details →</Text>
-        </Pressable>
-      ) : null}
-    </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: Spacing.three },
-  searchRow: { flexDirection: 'row', gap: Spacing.two },
+  container: { flex: 1 },
+  results: { flex: 1 },
+  resultsContent: { padding: Spacing.three },
+  // zIndex keeps the suggestion list, which opens upwards, above the results.
+  searchRow: { flexDirection: 'row', gap: Spacing.two, padding: Spacing.three, paddingTop: Spacing.two, zIndex: 10 },
   typeaheadWrap: { flex: 1 },
   lookupButton: { borderRadius: 10, paddingHorizontal: Spacing.three, justifyContent: 'center' },
   lookupButtonText: { fontSize: 16, fontWeight: '600' },
   spinner: { marginTop: Spacing.four },
-  resultCard: { borderRadius: 12, padding: Spacing.three, marginTop: Spacing.three, gap: Spacing.two },
+  resultCard: { borderRadius: 12, padding: Spacing.three, gap: Spacing.two },
   wordRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   resultWord: { fontSize: 22, fontWeight: '700' },
   phoneticText: { fontSize: 15 },
