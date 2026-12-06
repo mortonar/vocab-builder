@@ -370,6 +370,42 @@ test.describe('Adding words', () => {
     await page.reload();
     await expect(page.getByText(MOCK_WORD, { exact: true })).toBeVisible();
   });
+
+  test('looking up a word already in the list says so and offers no add button', async ({ page }) => {
+    await addLookedUpWord(page, MOCK_WORD);
+
+    // A fresh lookup (new page load, so no leftover "added" state).
+    await lookUp(page, MOCK_WORD);
+    await expect(page.getByText(MOCK_DEFINITION)).toBeVisible();
+    await expect(page.getByText('Already in your word list.', { exact: true })).toBeVisible();
+    await expect(page.getByText('+ Add to my words', { exact: true })).not.toBeVisible();
+
+    await page.getByText('View saved word →', { exact: true }).click();
+    await expect(page).toHaveURL(/\/word\//);
+  });
+
+  test('flags a saved word regardless of how it was typed', async ({ page }) => {
+    await addLookedUpWord(page, MOCK_WORD);
+
+    await lookUp(page, MOCK_WORD.toUpperCase());
+    await expect(page.getByText('Already in your word list.', { exact: true })).toBeVisible();
+    await expect(page.getByText('+ Add to my words', { exact: true })).not.toBeVisible();
+  });
+
+  test('flags a saved word that has no dictionary entry instead of offering manual entry', async ({ page }) => {
+    // "ephemeral" is one of the starter words in a fresh list.
+    await page.route('https://freedictionaryapi.com/**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ word: 'ephemeral', entries: [] }),
+      }),
+    );
+    await lookUp(page, 'ephemeral');
+
+    await expect(page.getByText('Already in your word list.', { exact: true })).toBeVisible();
+    await expect(page.getByPlaceholder('Your definition')).not.toBeVisible();
+  });
 });
 
 test.describe('Sorting the word list', () => {

@@ -53,9 +53,10 @@ const seedWords: VocabWord[] = [
   },
 ];
 
-function findByWord(words: Record<string, VocabWord>, word: string): VocabWord | undefined {
+export function findByWord(words: Record<string, VocabWord>, word: string): VocabWord | undefined {
   const normalized = word.trim().toLowerCase();
-  return Object.values(words).find((entry) => entry.word === normalized);
+  if (!normalized) return undefined;
+  return Object.values(words).find((entry) => entry.word.trim().toLowerCase() === normalized);
 }
 
 /**

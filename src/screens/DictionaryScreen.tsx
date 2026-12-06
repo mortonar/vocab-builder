@@ -19,7 +19,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { lookupWord, type LookupResult } from '@/services/dictionaryApi';
 import { preloadWordList } from '@/services/wordSuggestions';
-import { useVocabStore } from '@/store/vocabStore';
+import { findByWord, useVocabStore } from '@/store/vocabStore';
 
 type Phase = 'idle' | 'loading' | 'result';
 
@@ -36,7 +36,6 @@ export function DictionaryScreen() {
   const [result, setResult] = useState<LookupResult | null>(null);
   const [manualDefinition, setManualDefinition] = useState('');
   const [addedId, setAddedId] = useState<string | null>(null);
-  const [duplicate, setDuplicate] = useState(false);
   const [preferredKey, setPreferredKey] = useState(DEFAULT_PREFERRED_KEY);
   const latestRequestId = useRef(0);
 
@@ -52,7 +51,6 @@ export function DictionaryScreen() {
     setQuery(trimmed);
     setPhase('loading');
     setAddedId(null);
-    setDuplicate(false);
     setManualDefinition('');
     setPreferredKey(DEFAULT_PREFERRED_KEY);
     const requestId = ++latestRequestId.current;
@@ -84,11 +82,8 @@ export function DictionaryScreen() {
       preferredDefinitionIndex: definitionIndex,
       source: 'api',
     });
-    if (outcome.ok) {
-      setAddedId(outcome.id);
-    } else {
-      setDuplicate(true);
-    }
+    // A failed add means the word is already saved; the existing-entry notice covers that.
+    if (outcome.ok) setAddedId(outcome.id);
   }
 
   function handleManualAdd() {
@@ -99,12 +94,16 @@ export function DictionaryScreen() {
       definition: trimmed,
       source: 'manual',
     });
-    if (outcome.ok) {
-      setAddedId(outcome.id);
-    } else {
-      setDuplicate(true);
-    }
+    // A failed add means the word is already saved; the existing-entry notice covers that.
+    if (outcome.ok) setAddedId(outcome.id);
   }
+
+  // The word that "Add" would save: the dictionary's headword when found, otherwise what was typed.
+  const wordToAdd = phase !== 'result' || !result ? null : result.status === 'found' ? result.word : query.trim();
+  const existingEntry = useVocabStore((state) => (wordToAdd ? findByWord(state.words, wordToAdd) : undefined));
+  // Once this screen adds the word, it is "existing" too, but the success message should win.
+  const alreadySaved = !addedId && existingEntry !== undefined;
+  const linkedWordId = addedId ?? existingEntry?.id ?? null;
 
   const definitionCount =
     result?.status === 'found' ? result.meanings.reduce((sum, meaning) => sum + meaning.definitions.length, 0) : 0;
@@ -179,7 +178,7 @@ export function DictionaryScreen() {
 
             {addedId ? (
               <Text style={[styles.successText, { color: theme.text }]}>Added to your word list.</Text>
-            ) : duplicate ? (
+            ) : alreadySaved ? (
               <Text style={[styles.successText, { color: theme.textSecondary }]}>Already in your word list.</Text>
             ) : (
               <Pressable onPress={handleQuickAdd} style={[styles.addButton, { backgroundColor: theme.backgroundSelected }]}>
@@ -199,7 +198,7 @@ export function DictionaryScreen() {
 
             {addedId ? (
               <Text style={[styles.successText, { color: theme.text }]}>Added to your word list.</Text>
-            ) : duplicate ? (
+            ) : alreadySaved ? (
               <Text style={[styles.successText, { color: theme.textSecondary }]}>Already in your word list.</Text>
             ) : (
               <View style={styles.manualBlock}>
@@ -226,9 +225,11 @@ export function DictionaryScreen() {
           </View>
         ) : null}
 
-        {addedId ? (
-          <Pressable onPress={() => router.push(`/word/${addedId}`)} style={styles.viewWordLink}>
-            <Text style={[styles.viewWordLinkText, { color: theme.textSecondary }]}>View word details →</Text>
+        {linkedWordId ? (
+          <Pressable onPress={() => router.push(`/word/${linkedWordId}`)} style={styles.viewWordLink}>
+            <Text style={[styles.viewWordLinkText, { color: theme.textSecondary }]}>
+              {addedId ? 'View word details →' : 'View saved word →'}
+            </Text>
           </Pressable>
         ) : null}
       </ScrollView>
@@ -243,7 +244,6 @@ export function DictionaryScreen() {
               setPhase('idle');
               setResult(null);
               setAddedId(null);
-              setDuplicate(false);
             }}
             onSelectSuggestion={(word) => handleLookup(word)}
             onSubmitEditing={() => handleLookup()}
