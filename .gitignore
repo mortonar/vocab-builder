@@ -40,13 +40,14 @@ yarn-error.*
 .claude/settings.local.json
 
 # Playwright
-/test-results/
-/playwright-report/
-/blob-report/
-/playwright/.cache/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
 
-example
+# created by apps/mobile/scripts/reset-project.js
+apps/mobile/example
 
 # generated native folders
-/ios
-/android
+apps/*/ios/
+apps/*/android/

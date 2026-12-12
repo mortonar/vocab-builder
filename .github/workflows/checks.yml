@@ -37,9 +37,11 @@ jobs:
         run: npm ci
 
       - name: Type check
+        working-directory: apps/mobile
         run: npx tsc --noEmit
 
       - name: Expo doctor
+        working-directory: apps/mobile
         run: npx expo-doctor@latest
 
       - name: Security audit (app dependencies, fails on high/critical)
@@ -69,9 +71,11 @@ jobs:
         run: npm ci
 
       - name: Install Playwright's Chromium
+        working-directory: apps/mobile
         run: npx playwright install --with-deps chromium
 
       - name: Run Playwright tests
+        working-directory: apps/mobile
         run: npx playwright test
         env:
           CI: 1
@@ -81,5 +85,5 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-traces
-          path: test-results/
+          path: apps/mobile/test-results/
           retention-days: 7
