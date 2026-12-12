@@ -9,7 +9,7 @@ import { WordListItem } from '@/components/WordListItem';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useVocabStore } from '@/store/vocabStore';
-import type { VocabWord } from '@/types/vocab';
+import type { VocabWord } from '@vocab-builder/core';
 
 type SortMode = 'alpha' | 'newest' | 'practice';
 

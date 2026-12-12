@@ -1,27 +1,15 @@
-let wordsPromise: Promise<string[]> | null = null;
+import { createSuggester } from '@vocab-builder/core';
 
-function loadWords(): Promise<string[]> {
-  if (!wordsPromise) {
-    wordsPromise = import('@/data/englishWords.json').then((mod) => mod.default as string[]);
-  }
-  return wordsPromise;
-}
+// The ~3 MB word list is loaded lazily (a separate dynamic import) so it doesn't
+// weigh down app startup; preloadWordList() warms it when the Dictionary opens.
+const suggester = createSuggester(() =>
+  import('@vocab-builder/core/data/englishWords.json').then((mod) => mod.default as string[]),
+);
 
 export function preloadWordList(): void {
-  void loadWords();
+  suggester.preload();
 }
 
-export async function getSuggestions(prefix: string, limit = 8): Promise<string[]> {
-  const normalized = prefix.trim().toLowerCase();
-  if (!normalized) return [];
-
-  const words = await loadWords();
-  const results: string[] = [];
-  for (const word of words) {
-    if (word.startsWith(normalized)) {
-      results.push(word);
-      if (results.length >= limit) break;
-    }
-  }
-  return results;
+export function getSuggestions(prefix: string, limit = 8): Promise<string[]> {
+  return suggester.suggest(prefix, limit);
 }

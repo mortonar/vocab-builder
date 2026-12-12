@@ -17,7 +17,7 @@ import { SpeakButton } from '@/components/SpeakButton';
 import { TypeaheadInput } from '@/components/TypeaheadInput';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { lookupWord, type LookupResult } from '@/services/dictionaryApi';
+import { lookupWord, type LookupResult } from '@vocab-builder/core';
 import { preloadWordList } from '@/services/wordSuggestions';
 import { findByWord, useVocabStore } from '@/store/vocabStore';
 

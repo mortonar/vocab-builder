@@ -4,9 +4,8 @@ import { useRouter } from 'expo-router';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { chunkIntoBatches, MIN_WORDS_TO_QUIZ, QUIZ_BATCH_SIZE, shuffle } from '@/services/quizEngine';
 import { useVocabStore } from '@/store/vocabStore';
-import type { VocabWord } from '@/types/vocab';
+import { chunkIntoBatches, MIN_WORDS_TO_QUIZ, QUIZ_BATCH_SIZE, shuffle, type VocabWord } from '@vocab-builder/core';
 
 interface QuizResult {
   id: string;

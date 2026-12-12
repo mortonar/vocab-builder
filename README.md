@@ -6,8 +6,9 @@ save them to your own word list, and review your definitions and quiz stats over
 Words are stored locally on-device (via `AsyncStorage`) — there's no backend.
 
 The repo is an [npm workspaces](https://docs.npmjs.com/cli/using-npm/workspaces) monorepo. The
-Expo app lives in `apps/mobile`; shared packages (a core library and a command-line app) will
-live in `packages/`. Run the commands below from the repo root unless noted.
+Expo app lives in `apps/mobile`. Platform-neutral logic (dictionary lookup, quiz engine, word
+suggestions, shared types) lives in the `@vocab-builder/core` library in `packages/core`, which
+a command-line app will also use. Run the commands below from the repo root unless noted.
 
 ## Requirements
 
@@ -98,12 +99,19 @@ The **Checks** workflow runs on every push to `main` and every pull request: Typ
 check, `expo-doctor`, and `npm audit` (fails on high or critical advisories in app dependencies).
 Dependabot keeps the pinned GitHub Actions versions current.
 
-Run the type check locally with `npm run typecheck`.
+Run the type check locally with `npm run typecheck` (app and packages).
 
 To upgrade to a future Expo SDK, follow Expo's upgrade guide; `npx expo install --fix` (run in
 `apps/mobile`) aligns the Expo-managed packages with the installed SDK.
 
 ## Testing
+
+Unit tests for the shared packages use Node's built-in test runner (`node:test`) and need no
+extra dependencies:
+
+```bash
+npm test
+```
 
 Browser integration tests are written with [Playwright](https://playwright.dev/) and drive the
 web build end-to-end (dictionary lookup, adding words, persistence across reloads, deleting
@@ -136,13 +144,18 @@ apps/mobile/          Expo app (Android, iOS, Web)
     screens/          Screen components rendered by routes
     components/       Shared UI components
     store/            Zustand store (word list state + persistence)
-    services/         Dictionary API client, word-suggestion lookup
+    services/         App wiring for core services (word-suggestion loading)
     hooks/            Shared hooks (theme, debounce, etc.)
     constants/        Theme tokens (colors, spacing, fonts)
-    types/            Shared TypeScript types
-    data/             Vendored word list used for typeahead suggestions
+    types/            App-only type declarations
+    utils/            App-specific helpers (id generation via expo-crypto)
   e2e/                Playwright integration tests
-packages/             Shared libraries and the CLI (coming soon)
+packages/
+  core/               @vocab-builder/core: types, dictionary API client, quiz engine,
+                      word suggestions, ids (no React Native dependencies)
+    src/              TypeScript source (the app bundles this directly)
+    test/             node:test unit tests
+    data/             Vendored, sorted English word list for suggestions
 ```
 
 ## Learn more

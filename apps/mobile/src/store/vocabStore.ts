@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { DictionaryMeaning, VocabWord } from '@/types/vocab';
+import type { DictionaryMeaning, VocabWord } from '@vocab-builder/core';
 import { generateId } from '@/utils/id';
 
 interface AddWordInput {

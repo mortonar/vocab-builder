@@ -1,4 +1,4 @@
-import type { DictionaryMeaning } from '@/types/vocab';
+import type { DictionaryMeaning } from './types.ts';
 
 export type LookupResult =
   | {

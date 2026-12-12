@@ -12,7 +12,8 @@
     "ios": "npm run ios -w apps/mobile",
     "web": "npm run web -w apps/mobile",
     "lint": "npm run lint -w apps/mobile",
-    "typecheck": "npm exec -w apps/mobile -- tsc --noEmit",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test --workspaces --if-present",
     "test:e2e": "npm run test:e2e -w apps/mobile"
   }
 }
