@@ -1,23 +1,24 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  addWord as addWordToList,
+  migrateVocabData,
+  recordQuizResult as recordQuizResultInList,
+  removeWord as removeWordFromList,
+  restoreWord,
+  updateWord as updateWordInList,
+  VOCAB_DATA_VERSION,
+  type AddWordInput,
+  type VocabData,
+  type VocabWord,
+  type WordUpdates,
+} from '@vocab-builder/core';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { DictionaryMeaning, VocabWord } from '@vocab-builder/core';
 import { generateId } from '@/utils/id';
 
-interface AddWordInput {
-  word: string;
-  definition: string;
-  partOfSpeech?: string;
-  phonetic?: string;
-  example?: string;
-  synonyms?: string[];
-  antonyms?: string[];
-  meanings?: DictionaryMeaning[];
-  preferredMeaningIndex?: number;
-  preferredDefinitionIndex?: number;
-  source: VocabWord['source'];
-}
+// Lookups live in core; re-exported so screens keep importing them from the store.
+export { findByWord, getWord } from '@vocab-builder/core';
 
 interface VocabState {
   words: Record<string, VocabWord>;
@@ -28,7 +29,7 @@ interface VocabState {
   removeWord: (id: string) => void;
   undoDelete: () => void;
   dismissDeleteUndo: () => void;
-  updateWord: (id: string, updates: Partial<Pick<VocabWord, 'definition' | 'partOfSpeech' | 'note'>>) => void;
+  updateWord: (id: string, updates: WordUpdates) => void;
   recordQuizResult: (id: string, wasCorrect: boolean) => void;
 }
 
@@ -53,24 +54,6 @@ const seedWords: VocabWord[] = [
   },
 ];
 
-export function findByWord(words: Record<string, VocabWord>, word: string): VocabWord | undefined {
-  const normalized = word.trim().toLowerCase();
-  if (!normalized) return undefined;
-  return Object.values(words).find((entry) => entry.word.trim().toLowerCase() === normalized);
-}
-
-/**
- * `words` is a plain object, so a bare `words[id]` falls through to Object.prototype
- * for ids like "constructor" or "toString" — those resolve to a truthy built-in value
- * instead of undefined, which crashes callers that only guard against falsy results.
- * `id` here can come straight from a URL/deep-link route param, so it must never be
- * trusted as a safe object key. Object.hasOwn restricts lookups to the dictionary's
- * own entries.
- */
-export function getWord(words: Record<string, VocabWord>, id: string): VocabWord | undefined {
-  return Object.hasOwn(words, id) ? words[id] : undefined;
-}
-
 export const useVocabStore = create<VocabState>()(
   persist(
     (set, get) => ({
@@ -79,90 +62,45 @@ export const useVocabStore = create<VocabState>()(
       lastDeleted: null,
       setHasHydrated: (value) => set({ hasHydrated: value }),
 
-      addWord: ({
-        word,
-        definition,
-        partOfSpeech,
-        phonetic,
-        example,
-        synonyms,
-        antonyms,
-        meanings,
-        preferredMeaningIndex,
-        preferredDefinitionIndex,
-        source,
-      }) => {
-        const normalized = word.trim().toLowerCase();
-        if (findByWord(get().words, normalized)) {
-          return { ok: false, reason: 'duplicate' };
-        }
-        const id = generateId();
-        const entry: VocabWord = {
-          id,
-          word: normalized,
-          definition: definition.trim(),
-          partOfSpeech,
-          phonetic,
-          example,
-          synonyms,
-          antonyms,
-          meanings,
-          preferredMeaningIndex,
-          preferredDefinitionIndex,
-          source,
-          createdAt: Date.now(),
-          stats: { correctCount: 0, incorrectCount: 0 },
-        };
-        set((state) => ({ words: { ...state.words, [id]: entry } }));
-        return { ok: true, id };
+      addWord: (input) => {
+        const result = addWordToList(get().words, input, { generateId });
+        if (!result.ok) return { ok: false, reason: result.reason };
+        set({ words: result.words });
+        return { ok: true, id: result.entry.id };
       },
 
       removeWord: (id) => {
-        set((state) => {
-          const removed = getWord(state.words, id);
-          if (!removed) return state;
-          const next = { ...state.words };
-          delete next[id];
-          return { words: next, lastDeleted: removed };
-        });
+        const { words, removed } = removeWordFromList(get().words, id);
+        if (removed) set({ words, lastDeleted: removed });
       },
 
       undoDelete: () => {
-        set((state) => {
-          if (!state.lastDeleted) return state;
-          return {
-            words: { ...state.words, [state.lastDeleted.id]: state.lastDeleted },
-            lastDeleted: null,
-          };
-        });
+        const { words, lastDeleted } = get();
+        if (lastDeleted) set({ words: restoreWord(words, lastDeleted), lastDeleted: null });
       },
 
       dismissDeleteUndo: () => set({ lastDeleted: null }),
 
       updateWord: (id, updates) => {
-        set((state) => {
-          const existing = getWord(state.words, id);
-          if (!existing) return state;
-          return { words: { ...state.words, [id]: { ...existing, ...updates } } };
-        });
+        const words = get().words;
+        const next = updateWordInList(words, id, updates);
+        if (next !== words) set({ words: next });
       },
 
       recordQuizResult: (id, wasCorrect) => {
-        set((state) => {
-          const existing = getWord(state.words, id);
-          if (!existing) return state;
-          const stats = {
-            correctCount: existing.stats.correctCount + (wasCorrect ? 1 : 0),
-            incorrectCount: existing.stats.incorrectCount + (wasCorrect ? 0 : 1),
-          };
-          return { words: { ...state.words, [id]: { ...existing, stats } } };
-        });
+        const words = get().words;
+        const next = recordQuizResultInList(words, id, wasCorrect);
+        if (next !== words) set({ words: next });
       },
     }),
     {
       name: 'vocab-builder/words',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (state) => ({ words: state.words }),
+      // The persisted shape ({ state: { words }, version }) is core's shared VocabData
+      // format, so app storage, CLI files and exports are interchangeable.
+      version: VOCAB_DATA_VERSION,
+      migrate: (persistedState, version) => migrateVocabData(persistedState, version),
+      partialize: (state): VocabData => ({ words: state.words }),
       onRehydrateStorage: () => (state, error) => {
         if (error) {
           console.warn('Failed to load saved vocab list, starting fresh.', error);
