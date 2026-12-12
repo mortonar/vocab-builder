@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { EmptyState } from '@/components/EmptyState';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { MIN_WORDS_TO_QUIZ } from '@/services/quizEngine';
+import { MIN_WORDS_TO_QUIZ } from '@vocab-builder/core';
 import { useVocabStore } from '@/store/vocabStore';
 
 export function QuizSetupScreen() {

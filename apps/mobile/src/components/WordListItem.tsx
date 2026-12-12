@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import type { VocabWord } from '@/types/vocab';
+import type { VocabWord } from '@vocab-builder/core';
 
 interface WordListItemProps {
   word: VocabWord;

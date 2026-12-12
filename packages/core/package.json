@@ -1,0 +1,31 @@
+{
+  "name": "@vocab-builder/core",
+  "version": "0.1.0",
+  "description": "Platform-neutral Vocab Builder logic shared by the Expo app and the CLI",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "react-native": "./src/index.ts",
+      "browser": "./src/index.ts",
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./data/englishWords.json": "./data/englishWords.json"
+  },
+  "files": [
+    "src",
+    "dist",
+    "data"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "~6.0.3"
+  },
+  "license": "MIT"
+}

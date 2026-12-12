@@ -1,7 +1,7 @@
 name: Checks
 
 # Fast checks on every push to main and every pull request:
-# type check, Expo's project health check, and a dependency security audit.
+# type check, unit tests, Expo's project health check, and a dependency security audit.
 
 on:
   push:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Type check, Expo doctor, audit
+    name: Type check, unit tests, Expo doctor, audit
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -36,9 +36,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Type check
-        working-directory: apps/mobile
-        run: npx tsc --noEmit
+      - name: Type check (app and packages)
+        run: npm run typecheck
+
+      - name: Unit tests (packages)
+        run: npm test
+
+      - name: Build core library
+        run: npm run build -w packages/core
 
       - name: Expo doctor
         working-directory: apps/mobile
