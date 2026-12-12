@@ -5,6 +5,10 @@ Look up words (via [freedictionaryapi.com](https://freedictionaryapi.com/), with
 save them to your own word list, and review your definitions and quiz stats over time.
 Words are stored locally on-device (via `AsyncStorage`) — there's no backend.
 
+The repo is an [npm workspaces](https://docs.npmjs.com/cli/using-npm/workspaces) monorepo. The
+Expo app lives in `apps/mobile`; shared packages (a core library and a command-line app) will
+live in `packages/`. Run the commands below from the repo root unless noted.
+
 ## Requirements
 
 - Node.js and npm
@@ -34,10 +38,12 @@ npm run android   # Android emulator
 npm run web       # Browser, at http://localhost:8081
 ```
 
-To reach the web build from another device (e.g. your phone) on the same network, start it bound
-to your LAN and use your machine's local IP instead of `localhost`:
+Expo CLI commands (`npx expo …`) need to run from `apps/mobile`. For example, to reach the web
+build from another device (e.g. your phone) on the same network, start it bound to your LAN and
+use your machine's local IP instead of `localhost`:
 
 ```bash
+cd apps/mobile
 npx expo start --web --host lan
 ```
 
@@ -46,7 +52,7 @@ npx expo start --web --host lan
 To run the actual native app on your phone (not just the web build) without doing a native build:
 
 1. Install [Expo Go](https://expo.dev/go) — [Android (Play Store)](https://play.google.com/store/apps/details?id=host.exp.exponent) / [iOS (App Store)](https://apps.apple.com/app/expo-go/id982107779).
-2. Start the dev server bound to your LAN: `npx expo start --host lan`
+2. Start the dev server bound to your LAN: `cd apps/mobile && npx expo start --host lan`
 3. In Expo Go, scan the QR code the CLI prints, or tap **"Enter URL manually"** and enter
    `exp://<your-machine's-LAN-IP>:8081` (e.g. `exp://192.168.0.8:8081`).
 
@@ -59,7 +65,7 @@ installable APK on every pull request and every push to `main`. No Expo account 
 Studio needed.
 
 - **Every merge to `main`** is published as a [GitHub Release](../../releases), versioned
-  `1.0.<build number>` (major and minor come from `app.json`), so each one installs as an
+  `1.0.<build number>` (major and minor come from `apps/mobile/app.json`), so each one installs as an
   update over the last.
 - **Pull requests** attach a test APK to their run: Actions → the PR's "Android APK" run →
   *Artifacts*.
@@ -92,8 +98,10 @@ The **Checks** workflow runs on every push to `main` and every pull request: Typ
 check, `expo-doctor`, and `npm audit` (fails on high or critical advisories in app dependencies).
 Dependabot keeps the pinned GitHub Actions versions current.
 
-To upgrade to a future Expo SDK, follow Expo's upgrade guide; `npx expo install --fix` aligns
-the Expo-managed packages with the installed SDK.
+Run the type check locally with `npm run typecheck`.
+
+To upgrade to a future Expo SDK, follow Expo's upgrade guide; `npx expo install --fix` (run in
+`apps/mobile`) aligns the Expo-managed packages with the installed SDK.
 
 ## Testing
 
@@ -108,6 +116,7 @@ npm run test:e2e
 Useful variants:
 
 ```bash
+cd apps/mobile
 npx playwright test --ui        # interactive test runner
 npx playwright test --headed    # watch it run in a real browser window
 ```
@@ -121,17 +130,19 @@ npm run lint
 ## Project structure
 
 ```
-src/
-  app/          Expo Router routes (file-based routing)
-  screens/      Screen components rendered by routes
-  components/   Shared UI components
-  store/        Zustand store (word list state + persistence)
-  services/     Dictionary API client, word-suggestion lookup
-  hooks/        Shared hooks (theme, debounce, etc.)
-  constants/    Theme tokens (colors, spacing, fonts)
-  types/        Shared TypeScript types
-  data/         Vendored word list used for typeahead suggestions
-e2e/            Playwright integration tests
+apps/mobile/          Expo app (Android, iOS, Web)
+  src/
+    app/              Expo Router routes (file-based routing)
+    screens/          Screen components rendered by routes
+    components/       Shared UI components
+    store/            Zustand store (word list state + persistence)
+    services/         Dictionary API client, word-suggestion lookup
+    hooks/            Shared hooks (theme, debounce, etc.)
+    constants/        Theme tokens (colors, spacing, fonts)
+    types/            Shared TypeScript types
+    data/             Vendored word list used for typeahead suggestions
+  e2e/                Playwright integration tests
+packages/             Shared libraries and the CLI (coming soon)
 ```
 
 ## Learn more
