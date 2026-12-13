@@ -8,6 +8,10 @@
     ".": {
       "react-native": "./src/index.ts",
       "browser": "./src/index.ts",
+      "node": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
       "types": "./src/index.ts",
       "default": "./dist/index.js"
     },

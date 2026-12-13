@@ -17,7 +17,7 @@ import { SpeakButton } from '@/components/SpeakButton';
 import { TypeaheadInput } from '@/components/TypeaheadInput';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { lookupWord, type LookupResult } from '@vocab-builder/core';
+import { addInputFromLookup, lookupWord, type LookupResult } from '@vocab-builder/core';
 import { preloadWordList } from '@/services/wordSuggestions';
 import { findByWord, useVocabStore } from '@/store/vocabStore';
 
@@ -65,23 +65,9 @@ export function DictionaryScreen() {
   function handleQuickAdd() {
     if (!result || result.status !== 'found') return;
     const [meaningIndex, definitionIndex] = preferredKey.split('-').map(Number);
-    const meaning = result.meanings[meaningIndex];
-    const definition = meaning?.definitions[definitionIndex];
-    if (!meaning || !definition) return;
-
-    const outcome = addWord({
-      word: result.word,
-      definition: definition.definition,
-      partOfSpeech: meaning.partOfSpeech,
-      phonetic: result.phonetic,
-      example: definition.example,
-      synonyms: definition.synonyms.length > 0 ? definition.synonyms : undefined,
-      antonyms: definition.antonyms.length > 0 ? definition.antonyms : undefined,
-      meanings: result.meanings,
-      preferredMeaningIndex: meaningIndex,
-      preferredDefinitionIndex: definitionIndex,
-      source: 'api',
-    });
+    const input = addInputFromLookup(result, meaningIndex, definitionIndex);
+    if (!input) return;
+    const outcome = addWord(input);
     // A failed add means the word is already saved; the existing-entry notice covers that.
     if (outcome.ok) setAddedId(outcome.id);
   }
