@@ -1,8 +1,16 @@
+import type { VocabWord } from '@vocab-builder/core';
+
 /** Output stream as the CLI uses it (process.stdout/stderr, or a fake in tests). */
 export interface OutStream {
   write(text: string): unknown;
   isTTY?: boolean;
   columns?: number;
+}
+
+/** State that lives for one interactive prompt session. */
+export interface ShellSession {
+  lastRemoved: VocabWord | null;
+  exitRequested: boolean;
 }
 
 export interface CliIO {
@@ -15,6 +23,8 @@ export interface CliIO {
   interactive: boolean;
   /** Asks a question and resolves to the answer, or null if input ended (Ctrl-D). */
   ask(question: string): Promise<string | null>;
+  /** Present when running inside the interactive prompt. */
+  session?: ShellSession;
 }
 
 export interface Styles {

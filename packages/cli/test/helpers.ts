@@ -16,6 +16,8 @@ export interface RunResult {
 }
 
 export interface Harness {
+  deps: CliDeps;
+  io(options?: { answers?: (string | null)[]; interactive?: boolean; session?: CliIO['session'] }): CliIO & { output(): RunResult };
   dir: string;
   dataPath: string;
   lookups: string[];
@@ -38,6 +40,9 @@ export const FOUND_STRIFE: LookupResult = {
   ],
 };
 
+/** Stand-in for the bundled English word list in completion tests. */
+export const DICTIONARY_WORDS = ['apt', 'aptitude', 'strife', 'strifeful', 'string', 'stringent'];
+
 /** Runs the CLI in-process against a temp data file, with a fake dictionary and scripted prompt answers. */
 export async function createHarness(dictionary: Record<string, LookupResult> = { strife: FOUND_STRIFE }): Promise<Harness> {
   const dir = await mkdtemp(join(tmpdir(), 'vocab-cli-test-'));
@@ -50,32 +55,43 @@ export async function createHarness(dictionary: Record<string, LookupResult> = {
       lookups.push(word);
       return dictionary[word.trim().toLowerCase()] ?? { status: 'not_found' };
     },
+    async dictionaryWords(prefix, limit) {
+      return DICTIONARY_WORDS.filter((word) => word.startsWith(prefix)).slice(0, limit);
+    },
     generateId: () => `id-${++ids}`,
     now: () => (clock += 1_000),
   };
+  function io(options: { answers?: (string | null)[]; interactive?: boolean; session?: CliIO['session'] } = {}) {
+    let stdout = '';
+    let stderr = '';
+    const asked: string[] = [];
+    const answers = [...(options.answers ?? [])];
+    const cliIO: CliIO & { output(): RunResult } = {
+      stdout: { write: (text: string) => (stdout += text) },
+      stderr: { write: (text: string) => (stderr += text) },
+      env: { VOCAB_DATA: dataPath },
+      cwd: dir,
+      home: dir,
+      interactive: options.interactive ?? false,
+      session: options.session,
+      async ask(question) {
+        asked.push(question);
+        return answers.length ? answers.shift()! : null;
+      },
+      output: () => ({ code: -1, stdout, stderr, asked }),
+    };
+    return cliIO;
+  }
   return {
+    deps,
+    io,
     dir,
     dataPath,
     lookups,
     async run(argv, options = {}) {
-      let stdout = '';
-      let stderr = '';
-      const asked: string[] = [];
-      const answers = [...(options.answers ?? [])];
-      const io: CliIO = {
-        stdout: { write: (text: string) => (stdout += text) },
-        stderr: { write: (text: string) => (stderr += text) },
-        env: { VOCAB_DATA: dataPath },
-        cwd: dir,
-        home: dir,
-        interactive: options.interactive ?? false,
-        async ask(question) {
-          asked.push(question);
-          return answers.length ? answers.shift()! : null;
-        },
-      };
-      const code = await runCli(argv, io, deps);
-      return { code, stdout, stderr, asked };
+      const cliIO = io(options);
+      const code = await runCli(argv, cliIO, deps);
+      return { ...cliIO.output(), code };
     },
     cleanup: () => rm(dir, { recursive: true, force: true }),
   };
