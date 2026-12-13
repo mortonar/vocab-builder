@@ -65,29 +65,52 @@ Your phone needs to be on the same Wi-Fi network/subnet as the machine running t
 It shares the dictionary lookup, word-list rules and quiz logic with the app through
 `@vocab-builder/core`, and has no other dependencies.
 
-Install it from a clone of this repo:
+Install it from a clone of this repo. The last command puts `vocab` on your PATH:
 
 ```bash
 npm install
 npm run build
-npm link -w packages/cli    # puts `vocab` on your PATH
+npm link -w packages/cli
 ```
 
 Or run it without linking: `npm run vocab -- <command>`.
 
-```bash
-vocab add strife              # looks it up; asks which definition to save if there are several
-vocab add zorp -d "My own definition" -p noun
-vocab lookup laconic          # dictionary only, doesn't save
-vocab show strife
-vocab list --sort weakest     # alpha (default), recent, or weakest
-vocab edit strife -n "think civil war"
-vocab rm strife
-vocab help
-```
+Run `vocab` on its own for an interactive prompt: type commands without `vocab`, press Tab to
+complete commands, dictionary words (after `add` and `lookup`) and your saved words (after
+`show`, `edit` and `rm`). `undo` puts back the word you last removed, and `exit` or Ctrl-D quits.
+
+Or run single commands from your shell:
+
+| Command | What it does |
+|---|---|
+| `vocab add strife` | Looks it up and asks which definition to save if there are several |
+| `vocab add zorp -d "My own definition" -p noun` | Saves your own definition |
+| `vocab lookup laconic` | Dictionary only; doesn't save |
+| `vocab show strife` | Definition, examples, note and quiz stats |
+| `vocab list --sort weakest` | Sort by `alpha` (default), `recent` or `weakest` |
+| `vocab edit strife -n "think civil war"` | Change the definition (`-d`), part of speech (`-p`) or note (`-n`) |
+| `vocab rm strife` | Remove a word (asks first) |
+| `vocab help` | All commands; `vocab help <command>` for options |
 
 Any unique prefix of a command works (`vocab lo strife`, `vocab sh strife`). An ambiguous one
 (`vocab l`) lists the matching commands instead of guessing.
+
+### Tab completion in zsh and bash
+
+To complete commands and words at your normal shell prompt (`vocab sh str` + Tab), load the
+completion script from your shell's startup file.
+
+zsh: add this to `~/.zshrc`, after the line that runs `compinit`:
+
+```zsh
+eval "$(vocab completion zsh)"
+```
+
+bash: add this to `~/.bashrc`:
+
+```bash
+eval "$(vocab completion bash)"
+```
 
 Your words are saved to `~/.local/share/vocab-builder/words.json`, or under `$XDG_DATA_HOME` if
 that's set. Override the location with `--data <file>` or `$VOCAB_DATA`. The file uses the same

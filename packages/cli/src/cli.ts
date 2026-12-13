@@ -8,6 +8,7 @@ import {
   normalizeWord,
   prefixMatches,
   removeWord,
+  restoreWord,
   updateWord,
   type AddWordInput,
   type LookupResult,
@@ -17,14 +18,18 @@ import {
   type WordUpdates,
 } from '@vocab-builder/core';
 
+import { complete, type CompletableCommand, type Completes } from './completion.ts';
 import { definitionIndexes, formatMeanings, formatWordDetail, quizSummary, truncate } from './format.ts';
 import { createStyles, type CliIO, type Styles } from './io.ts';
 import { resolveDataPath } from './paths.ts';
 import { resolveCommand } from './resolveCommand.ts';
+import { BASH_SCRIPT, ZSH_SCRIPT } from './shellScripts.ts';
 import { FileVocabStorage, StorageError } from './storage.ts';
 
 export interface CliDeps {
   lookupWord(word: string): Promise<LookupResult>;
+  /** Dictionary words starting with `prefix`, for tab completion. */
+  dictionaryWords(prefix: string, limit: number): Promise<string[]>;
   generateId(): string;
   now(): number;
 }
@@ -44,13 +49,15 @@ interface Context {
   saveWords(words: WordMap): Promise<void>;
 }
 
-interface Command {
-  name: string;
+interface Command extends CompletableCommand {
   summary: string;
   usage: string;
-  options: ParseArgsOptionsConfig;
   /** Positional words required (joined with spaces, so phrases work unquoted). */
   takesWord: boolean;
+  /** What the word argument tab-completes from. */
+  completes?: Completes;
+  /** Only available inside the interactive prompt. */
+  shellOnly?: boolean;
   run(ctx: Context, word: string, values: OptionValues): Promise<number>;
 }
 
@@ -127,6 +134,7 @@ const commands: Command[] = [
       yes: { type: 'boolean', short: 'y' },
     },
     takesWord: true,
+    completes: 'dictionary',
     async run(ctx, typed, values) {
       const words = await ctx.loadWords();
       const existing = findByWord(words, typed);
@@ -184,6 +192,20 @@ const commands: Command[] = [
     },
   },
   {
+    name: 'completion',
+    summary: 'Print a zsh or bash tab-completion script',
+    usage: 'vocab completion zsh|bash   (e.g. in ~/.zshrc, after compinit: eval "$(vocab completion zsh)")',
+    options: {},
+    takesWord: true,
+    completes: 'shells',
+    async run(ctx, shell) {
+      const scripts: Record<string, string> = { zsh: ZSH_SCRIPT, bash: BASH_SCRIPT };
+      if (!Object.hasOwn(scripts, shell)) throw new UsageError(`Unsupported shell “${shell}”: use zsh or bash.`);
+      ctx.io.stdout.write(scripts[shell]);
+      return EXIT_OK;
+    },
+  },
+  {
     name: 'edit',
     summary: 'Change a saved word’s definition, part of speech or note',
     usage: 'vocab edit <word> [-d "definition"] [-p part-of-speech] [-n "note"]   (an empty -p or -n clears it)',
@@ -193,6 +215,7 @@ const commands: Command[] = [
       note: { type: 'string', short: 'n' },
     },
     takesWord: true,
+    completes: 'saved',
     async run(ctx, typed, values) {
       const updates: WordUpdates = {};
       if (typeof values.definition === 'string') {
@@ -214,11 +237,24 @@ const commands: Command[] = [
     },
   },
   {
+    name: 'exit',
+    summary: 'Leave the interactive prompt (or press Ctrl-D)',
+    usage: 'exit',
+    options: {},
+    takesWord: false,
+    shellOnly: true,
+    async run(ctx) {
+      if (ctx.io.session) ctx.io.session.exitRequested = true;
+      return EXIT_OK;
+    },
+  },
+  {
     name: 'help',
     summary: 'Show help for vocab or a command',
     usage: 'vocab help [command]',
     options: {},
     takesWord: false,
+    completes: 'commands',
     async run(ctx, topic) {
       return printHelp(ctx, topic);
     },
@@ -228,6 +264,7 @@ const commands: Command[] = [
     summary: 'List your words',
     usage: 'vocab list [-s alpha|recent|weakest]',
     options: { sort: { type: 'string', short: 's', default: 'alpha' } },
+    optionChoices: { sort: ['alpha', 'recent', 'weakest'] },
     takesWord: false,
     async run(ctx, extra, values) {
       if (extra) throw new UsageError(`list takes no word (got “${extra}”).`);
@@ -266,6 +303,7 @@ const commands: Command[] = [
     usage: 'vocab lookup <word>',
     options: {},
     takesWord: true,
+    completes: 'dictionary',
     async run(ctx, typed) {
       const result = await ctx.deps.lookupWord(typed);
       if (result.status !== 'found') {
@@ -283,11 +321,24 @@ const commands: Command[] = [
     },
   },
   {
+    name: 'quit',
+    summary: 'Leave the interactive prompt (same as exit)',
+    usage: 'quit',
+    options: {},
+    takesWord: false,
+    shellOnly: true,
+    async run(ctx) {
+      if (ctx.io.session) ctx.io.session.exitRequested = true;
+      return EXIT_OK;
+    },
+  },
+  {
     name: 'rm',
     summary: 'Remove a word from your list',
     usage: 'vocab rm <word> [-y]',
     options: { yes: { type: 'boolean', short: 'y' } },
     takesWord: true,
+    completes: 'saved',
     async run(ctx, typed, values) {
       const words = await ctx.loadWords();
       const entry = requireWord(ctx, words, typed);
@@ -303,7 +354,12 @@ const commands: Command[] = [
         }
       }
       await ctx.saveWords(removeWord(words, entry.id).words);
-      ctx.print(`${ctx.out.red('Removed')} ${ctx.out.bold(entry.word)}`);
+      if (ctx.io.session) {
+        ctx.io.session.lastRemoved = entry;
+        ctx.print(`${ctx.out.red('Removed')} ${ctx.out.bold(entry.word)} ${ctx.out.dim('(type undo to restore it)')}`);
+      } else {
+        ctx.print(`${ctx.out.red('Removed')} ${ctx.out.bold(entry.word)}`);
+      }
       return EXIT_OK;
     },
   },
@@ -313,6 +369,7 @@ const commands: Command[] = [
     usage: 'vocab show <word>',
     options: {},
     takesWord: true,
+    completes: 'saved',
     async run(ctx, typed) {
       const entry = requireWord(ctx, await ctx.loadWords(), typed);
       if (!entry) return EXIT_FAIL;
@@ -320,32 +377,77 @@ const commands: Command[] = [
       return EXIT_OK;
     },
   },
+  {
+    name: 'undo',
+    summary: 'Put back the word you last removed',
+    usage: 'undo',
+    options: {},
+    takesWord: false,
+    shellOnly: true,
+    async run(ctx) {
+      const entry = ctx.io.session?.lastRemoved;
+      if (!entry) {
+        ctx.warn('Nothing to undo.');
+        return EXIT_FAIL;
+      }
+      const words = await ctx.loadWords();
+      if (findByWord(words, entry.word)) {
+        ctx.warn(`“${entry.word}” is already back in your list.`);
+      } else {
+        await ctx.saveWords(restoreWord(words, entry));
+        ctx.print(`${ctx.out.green('Restored')} ${ctx.out.bold(entry.word)}`);
+      }
+      ctx.io.session!.lastRemoved = null;
+      return EXIT_OK;
+    },
+  },
 ];
 
-export const COMMAND_NAMES = commands.map((command) => command.name);
+/** Commands available in a context: shell-only ones (undo, exit, quit) inside the interactive prompt. */
+export function availableCommands(inShell: boolean): Command[] {
+  return commands.filter((command) => inShell || !command.shellOnly);
+}
+
+export const COMMAND_NAMES = availableCommands(false).map((command) => command.name);
 
 function findCommand(name: string): Command {
   return commands.find((command) => command.name === name)!;
 }
 
+/** Shows a usage line without the `vocab ` prefix inside the interactive prompt. */
+function usageFor(command: Command, inShell: boolean): string {
+  return inShell ? command.usage.replace(/^vocab /, '') : command.usage;
+}
+
 function printHelp(ctx: Context, topic: string): number {
+  const inShell = Boolean(ctx.io.session);
+  const available = availableCommands(inShell);
   if (topic) {
-    const resolved = resolveCommand(topic, COMMAND_NAMES);
+    const resolved = resolveCommand(topic, available.map((command) => command.name));
     if (resolved.kind !== 'match') {
       ctx.warn(`No command “${topic}”.`);
       return EXIT_USAGE;
     }
     const command = findCommand(resolved.name);
     ctx.print(`${command.summary}.`);
-    ctx.print(`Usage: ${command.usage}`);
+    ctx.print(`Usage: ${usageFor(command, inShell)}`);
+    return EXIT_OK;
+  }
+  if (inShell) {
+    ctx.print('Commands (type them without `vocab`; Tab completes commands and words):');
+    for (const command of available) ctx.print(`  ${command.name.padEnd(11)}${command.summary}`);
+    ctx.print('');
+    ctx.print('Any unique prefix of a command works: `lo strife` runs lookup.');
+    ctx.print('Run `help <command>` for a command’s options.');
     return EXIT_OK;
   }
   ctx.print(`${ctx.out.bold('vocab')}: your vocabulary list on the command line`);
   ctx.print('');
-  ctx.print('Usage: vocab <command> [options]');
+  ctx.print('Usage: vocab [command] [options]');
+  ctx.print('Run `vocab` with no command in a terminal for an interactive prompt with tab completion.');
   ctx.print('');
   ctx.print('Commands:');
-  for (const command of commands) ctx.print(`  ${command.name.padEnd(8)}${command.summary}`);
+  for (const command of available) ctx.print(`  ${command.name.padEnd(11)}${command.summary}`);
   ctx.print('');
   ctx.print('Any unique prefix of a command works: `vocab lo strife` runs lookup.');
   ctx.print('');
@@ -380,16 +482,20 @@ export async function runCli(argv: readonly string[], io: CliIO, deps: CliDeps):
   const print = (line = '') => io.stdout.write(`${line}\n`);
   const warn = (line: string) => io.stderr.write(`${line}\n`);
 
+  if (argv[0] === COMPLETE_COMMAND) return runComplete(argv.slice(1), io, deps);
+
+  const inShell = Boolean(io.session);
+  const names = availableCommands(inShell).map((entry) => entry.name);
   const commandIndex = findCommandIndex(argv);
   let command: Command | undefined;
   if (commandIndex >= 0) {
-    const resolved = resolveCommand(argv[commandIndex], COMMAND_NAMES);
+    const resolved = resolveCommand(argv[commandIndex], names);
     if (resolved.kind === 'ambiguous') {
       warn(`${err.red('error:')} “${argv[commandIndex]}” is ambiguous: ${resolved.candidates.join(', ')}. Type more letters.`);
       return EXIT_USAGE;
     }
     if (resolved.kind === 'unknown') {
-      warn(`${err.red('error:')} unknown command “${argv[commandIndex]}”. Run \`vocab help\` to see commands.`);
+      warn(`${err.red('error:')} unknown command “${argv[commandIndex]}”. Run \`${inShell ? '' : 'vocab '}help\` to see commands.`);
       return EXIT_USAGE;
     }
     command = findCommand(resolved.name);
@@ -407,7 +513,7 @@ export async function runCli(argv: readonly string[], io: CliIO, deps: CliDeps):
     }) as { values: OptionValues; positionals: string[] });
   } catch (error) {
     warn(`${err.red('error:')} ${(error as Error).message.replace(/\. To specify a positional argument.*$/s, '.')}`);
-    if (command) warn(`Usage: ${command.usage}`);
+    if (command) warn(`Usage: ${usageFor(command, inShell)}`);
     return EXIT_USAGE;
   }
 
@@ -439,7 +545,7 @@ export async function runCli(argv: readonly string[], io: CliIO, deps: CliDeps):
   const word = positionals.join(' ').trim();
   if (command.takesWord && !word) {
     warn(`${err.red('error:')} ${command.name} needs a word.`);
-    warn(`Usage: ${command.usage}`);
+    warn(`Usage: ${usageFor(command, inShell)}`);
     return EXIT_USAGE;
   }
 
@@ -448,7 +554,7 @@ export async function runCli(argv: readonly string[], io: CliIO, deps: CliDeps):
   } catch (error) {
     if (error instanceof UsageError) {
       warn(`${err.red('error:')} ${error.message}`);
-      warn(`Usage: ${command.usage}`);
+      warn(`Usage: ${usageFor(command, inShell)}`);
       return EXIT_USAGE;
     }
     if (error instanceof StorageError) {
@@ -457,4 +563,36 @@ export async function runCli(argv: readonly string[], io: CliIO, deps: CliDeps):
     }
     throw error;
   }
+}
+
+/** Hidden command the zsh/bash completion scripts call: `vocab __complete -- <words…>`. */
+export const COMPLETE_COMMAND = '__complete';
+
+/** The word-list file for a set of arguments (honoring --data), for completion. */
+function dataPathFor(args: readonly string[], io: CliIO): string {
+  const i = args.indexOf('--data');
+  const flag = i >= 0 ? args[i + 1] : args.find((arg) => arg.startsWith('--data='))?.slice('--data='.length);
+  return resolveDataPath({ flag, env: io.env, home: io.home, cwd: io.cwd });
+}
+
+/** Completion candidates for a partial command line, using the user's words and the dictionary. */
+export async function completeLine(before: string[], current: string, io: CliIO, deps: CliDeps): Promise<string[]> {
+  const storage = new FileVocabStorage(dataPathFor(before, io));
+  return complete(before, current, availableCommands(Boolean(io.session)), {
+    async savedWords() {
+      try {
+        return Object.values((await storage.load())?.words ?? {}).map((entry) => entry.word);
+      } catch {
+        return [];
+      }
+    },
+    dictionaryWords: (prefix, limit) => deps.dictionaryWords(prefix, limit).catch(() => []),
+  });
+}
+
+async function runComplete(args: readonly string[], io: CliIO, deps: CliDeps): Promise<number> {
+  const words = args[0] === '--' ? args.slice(1) : [...args];
+  const current = words.pop() ?? '';
+  for (const candidate of await completeLine(words, current, io, deps)) io.stdout.write(`${candidate}\n`);
+  return EXIT_OK;
 }
