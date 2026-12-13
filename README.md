@@ -6,8 +6,8 @@ save them to your own word list, and review your definitions and quiz stats over
 Words are stored locally on-device (via `AsyncStorage`) — there's no backend.
 
 The repo is an [npm workspaces](https://docs.npmjs.com/cli/using-npm/workspaces) monorepo. The
-Expo app lives in `apps/mobile`. Platform-neutral logic (dictionary lookup, quiz engine, word
-suggestions, shared types) lives in the `@vocab-builder/core` library in `packages/core`, which
+Expo app lives in `apps/mobile`. Platform-neutral logic (word-list rules and storage format,
+dictionary lookup, quiz engine, word suggestions, shared types) lives in the `@vocab-builder/core` library in `packages/core`, which
 a command-line app will also use. Run the commands below from the repo root unless noted.
 
 ## Requirements
@@ -143,7 +143,7 @@ apps/mobile/          Expo app (Android, iOS, Web)
     app/              Expo Router routes (file-based routing)
     screens/          Screen components rendered by routes
     components/       Shared UI components
-    store/            Zustand store (word list state + persistence)
+    store/            Zustand store (wraps core's word-list operations; persistence)
     services/         App wiring for core services (word-suggestion loading)
     hooks/            Shared hooks (theme, debounce, etc.)
     constants/        Theme tokens (colors, spacing, fonts)
@@ -151,8 +151,9 @@ apps/mobile/          Expo app (Android, iOS, Web)
     utils/            App-specific helpers (id generation via expo-crypto)
   e2e/                Playwright integration tests
 packages/
-  core/               @vocab-builder/core: types, dictionary API client, quiz engine,
-                      word suggestions, ids (no React Native dependencies)
+  core/               @vocab-builder/core: types, word-list operations and stored data
+                      format, dictionary API client, quiz engine, word suggestions, ids
+                      (no React Native dependencies)
     src/              TypeScript source (the app bundles this directly)
     test/             node:test unit tests
     data/             Vendored, sorted English word list for suggestions
