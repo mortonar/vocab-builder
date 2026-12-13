@@ -116,3 +116,34 @@ export function recordQuizResult(words: WordMap, id: string, wasCorrect: boolean
   };
   return withEntry(words, { ...existing, stats });
 }
+
+/** A successful dictionary lookup, as returned by `lookupWord`. */
+export interface FoundLookup {
+  word: string;
+  phonetic?: string;
+  meanings: DictionaryMeaning[];
+}
+
+/**
+ * The entry to save for a dictionary result, keeping all meanings and marking which
+ * definition the user picked (`meaningIndex`/`definitionIndex`). Returns null for an
+ * index that doesn't exist.
+ */
+export function addInputFromLookup(result: FoundLookup, meaningIndex = 0, definitionIndex = 0): AddWordInput | null {
+  const meaning = result.meanings[meaningIndex];
+  const definition = meaning?.definitions[definitionIndex];
+  if (!meaning || !definition) return null;
+  return {
+    word: result.word,
+    definition: definition.definition,
+    partOfSpeech: meaning.partOfSpeech,
+    phonetic: result.phonetic,
+    example: definition.example,
+    synonyms: definition.synonyms.length > 0 ? definition.synonyms : undefined,
+    antonyms: definition.antonyms.length > 0 ? definition.antonyms : undefined,
+    meanings: result.meanings,
+    preferredMeaningIndex: meaningIndex,
+    preferredDefinitionIndex: definitionIndex,
+    source: 'api',
+  };
+}

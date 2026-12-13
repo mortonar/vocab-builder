@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 
 import type { VocabWord } from '../src/types.ts';
 import {
+  addInputFromLookup,
   addWord,
   findByWord,
   getWord,
@@ -132,5 +133,38 @@ describe('recordQuizResult', () => {
     words = recordQuizResult(words, 'id-1', true);
     assert.deepEqual(words['id-1'].stats, { correctCount: 2, incorrectCount: 1 });
     assert.equal(recordQuizResult(words, 'toString', true), words);
+  });
+});
+
+describe('addInputFromLookup', () => {
+  const found = {
+    word: 'strife',
+    phonetic: '/stɹaɪf/',
+    meanings: [
+      { partOfSpeech: 'noun', definitions: [{ definition: 'Bitter conflict.', example: 'civil strife', synonyms: ['discord'], antonyms: [] }] },
+      { partOfSpeech: 'verb', definitions: [{ definition: 'To struggle.', synonyms: [], antonyms: ['yield'] }] },
+    ],
+  };
+
+  it('maps the chosen definition and keeps all meanings', () => {
+    assert.deepEqual(addInputFromLookup(found, 1, 0), {
+      word: 'strife',
+      definition: 'To struggle.',
+      partOfSpeech: 'verb',
+      phonetic: '/stɹaɪf/',
+      example: undefined,
+      synonyms: undefined,
+      antonyms: ['yield'],
+      meanings: found.meanings,
+      preferredMeaningIndex: 1,
+      preferredDefinitionIndex: 0,
+      source: 'api',
+    });
+    assert.equal(addInputFromLookup(found)?.definition, 'Bitter conflict.');
+  });
+
+  it('returns null for a missing index', () => {
+    assert.equal(addInputFromLookup(found, 5, 0), null);
+    assert.equal(addInputFromLookup(found, 0, 3), null);
   });
 });

@@ -8,7 +8,7 @@ Words are stored locally on-device (via `AsyncStorage`) — there's no backend.
 The repo is an [npm workspaces](https://docs.npmjs.com/cli/using-npm/workspaces) monorepo. The
 Expo app lives in `apps/mobile`. Platform-neutral logic (word-list rules and storage format,
 dictionary lookup, quiz engine, word suggestions, shared types) lives in the `@vocab-builder/core` library in `packages/core`, which
-a command-line app will also use. Run the commands below from the repo root unless noted.
+the `vocab` command-line app in `packages/cli` also uses. Run the commands below from the repo root unless noted.
 
 ## Requirements
 
@@ -59,6 +59,41 @@ To run the actual native app on your phone (not just the web build) without doin
 
 Your phone needs to be on the same Wi-Fi network/subnet as the machine running the dev server.
 
+## Command-line app (`vocab`)
+
+`packages/cli` is a command-line version of Vocab Builder for macOS and Linux (Node.js 22.18+).
+It shares the dictionary lookup, word-list rules and quiz logic with the app through
+`@vocab-builder/core`, and has no other dependencies.
+
+Install it from a clone of this repo:
+
+```bash
+npm install
+npm run build
+npm link -w packages/cli    # puts `vocab` on your PATH
+```
+
+Or run it without linking: `npm run vocab -- <command>`.
+
+```bash
+vocab add strife              # looks it up; asks which definition to save if there are several
+vocab add zorp -d "My own definition" -p noun
+vocab lookup laconic          # dictionary only, doesn't save
+vocab show strife
+vocab list --sort weakest     # alpha (default), recent, or weakest
+vocab edit strife -n "think civil war"
+vocab rm strife
+vocab help
+```
+
+Any unique prefix of a command works (`vocab lo strife`, `vocab sh strife`). An ambiguous one
+(`vocab l`) lists the matching commands instead of guessing.
+
+Your words are saved to `~/.local/share/vocab-builder/words.json`, or under `$XDG_DATA_HOME` if
+that's set. Override the location with `--data <file>` or `$VOCAB_DATA`. The file uses the same
+format as the app's storage. Saves are atomic, and a file that can't be read is never
+overwritten.
+
 ## Android APK
 
 The **Android APK** GitHub Actions workflow (`.github/workflows/android-apk.yml`) builds an
@@ -106,8 +141,8 @@ To upgrade to a future Expo SDK, follow Expo's upgrade guide; `npx expo install 
 
 ## Testing
 
-Unit tests for the shared packages use Node's built-in test runner (`node:test`) and need no
-extra dependencies:
+Unit tests for the shared packages (core library and CLI) use Node's built-in test runner
+(`node:test`) and need no extra dependencies. This builds the packages first:
 
 ```bash
 npm test
@@ -157,6 +192,9 @@ packages/
     src/              TypeScript source (the app bundles this directly)
     test/             node:test unit tests
     data/             Vendored, sorted English word list for suggestions
+  cli/                @vocab-builder/cli: the `vocab` command-line app
+    src/              TypeScript source (compiled to dist/)
+    test/             node:test unit and end-to-end tests
 ```
 
 ## Learn more

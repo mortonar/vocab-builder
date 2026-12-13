@@ -1,0 +1,29 @@
+{
+  "name": "@vocab-builder/cli",
+  "version": "0.1.0",
+  "description": "Vocab Builder on the command line: keep a word list, look up definitions, quiz yourself",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "vocab": "./dist/main.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@vocab-builder/core": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "~6.0.3"
+  },
+  "license": "MIT"
+}
