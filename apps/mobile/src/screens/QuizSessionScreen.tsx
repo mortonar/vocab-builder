@@ -1,17 +1,19 @@
-import { useMemo, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useVocabStore } from '@/store/vocabStore';
-import { chunkIntoBatches, MIN_WORDS_TO_QUIZ, QUIZ_BATCH_SIZE, shuffle, type VocabWord } from '@vocab-builder/core';
-
-interface QuizResult {
-  id: string;
-  word: string;
-  wasCorrect: boolean;
-}
+import {
+  answerMatch,
+  createMatchingQuiz,
+  isQuizFinished,
+  MIN_WORDS_TO_QUIZ,
+  remainingDefinitions as getRemainingDefinitions,
+  remainingWords as getRemainingWords,
+  type MatchingQuiz,
+} from '@vocab-builder/core';
 
 export function QuizSessionScreen() {
   const theme = useTheme();
@@ -19,27 +21,14 @@ export function QuizSessionScreen() {
   const words = useVocabStore((state) => state.words);
   const recordQuizResult = useVocabStore((state) => state.recordQuizResult);
 
-  // Shuffle once per quiz attempt (this screen remounts each time it's navigated to).
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const pool = useMemo<VocabWord[]>(() => shuffle(Object.values(words)), []);
-  const batches = useMemo(() => chunkIntoBatches(pool, QUIZ_BATCH_SIZE), [pool]);
-
-  const [batchIndex, setBatchIndex] = useState(0);
-  const [matchedInBatch, setMatchedInBatch] = useState<Set<string>>(new Set());
+  // Shuffled and batched once per quiz attempt (this screen remounts each time it's navigated to).
+  const [quiz, setQuiz] = useState<MatchingQuiz>(() => createMatchingQuiz(Object.values(words)));
   const [selectedWordId, setSelectedWordId] = useState<string | null>(null);
   const [selectedDefinitionId, setSelectedDefinitionId] = useState<string | null>(null);
   const [mismatch, setMismatch] = useState(false);
-  const [results, setResults] = useState<QuizResult[]>([]);
-  const mistakes = useRef<Set<string>>(new Set());
 
-  const currentBatch = batches[batchIndex] ?? [];
-  const definitionOrder = useMemo(
-    () => shuffle(currentBatch),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [batchIndex, batches],
-  );
-
-  if (pool.length < MIN_WORDS_TO_QUIZ) {
+  const totalWords = quiz.batches.reduce((sum, batch) => sum + batch.length, 0);
+  if (totalWords < MIN_WORDS_TO_QUIZ) {
     return (
       <View style={[styles.container, { backgroundColor: theme.background }]}>
         <Text style={{ color: theme.text }}>Add at least {MIN_WORDS_TO_QUIZ} words to take a quiz.</Text>
@@ -47,30 +36,20 @@ export function QuizSessionScreen() {
     );
   }
 
-  const finished = batchIndex >= batches.length;
+  const finished = isQuizFinished(quiz);
+  const results = quiz.results;
 
   function evaluate(wordId: string, definitionId: string) {
-    if (wordId === definitionId) {
-      const wasCorrect = !mistakes.current.has(wordId);
-      recordQuizResult(wordId, wasCorrect);
-      setResults((prev) => [...prev, { id: wordId, word: words[wordId].word, wasCorrect }]);
-
-      const nextMatched = new Set(matchedInBatch).add(wordId);
+    const { quiz: next, outcome } = answerMatch(quiz, wordId, definitionId);
+    setSelectedWordId(null);
+    setSelectedDefinitionId(null);
+    if (!outcome) return;
+    setQuiz(next);
+    if (outcome.correct) {
+      recordQuizResult(wordId, outcome.result.wasCorrect);
       setMismatch(false);
-      setSelectedWordId(null);
-      setSelectedDefinitionId(null);
-
-      if (nextMatched.size === currentBatch.length) {
-        setBatchIndex((index) => index + 1);
-        setMatchedInBatch(new Set());
-      } else {
-        setMatchedInBatch(nextMatched);
-      }
     } else {
-      mistakes.current.add(wordId);
       setMismatch(true);
-      setSelectedWordId(null);
-      setSelectedDefinitionId(null);
     }
   }
 
@@ -112,8 +91,8 @@ export function QuizSessionScreen() {
     );
   }
 
-  const remainingWords = currentBatch.filter((word) => !matchedInBatch.has(word.id));
-  const remainingDefinitions = definitionOrder.filter((word) => !matchedInBatch.has(word.id));
+  const remainingWords = getRemainingWords(quiz);
+  const remainingDefinitions = getRemainingDefinitions(quiz);
 
   return (
     // Scrollable so full-length definitions never get cut off on small screens.
@@ -122,7 +101,7 @@ export function QuizSessionScreen() {
       contentContainerStyle={styles.batchContent}
     >
       <Text style={[styles.progress, { color: theme.textSecondary }]}>
-        Batch {batchIndex + 1} of {batches.length}
+        Batch {quiz.batchIndex + 1} of {quiz.batches.length}
       </Text>
       {mismatch ? <Text style={styles.mismatchText}>Not a match — try again.</Text> : null}
       <View style={styles.columns}>

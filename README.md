@@ -153,7 +153,7 @@ apps/mobile/          Expo app (Android, iOS, Web)
 packages/
   core/               @vocab-builder/core: types, word-list operations and stored data
                       format, dictionary API client, quiz engine, word suggestions, ids
-                      (no React Native dependencies)
+                      (no React Native dependencies), matching and true/false quiz models
     src/              TypeScript source (the app bundles this directly)
     test/             node:test unit tests
     data/             Vendored, sorted English word list for suggestions
