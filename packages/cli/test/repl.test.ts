@@ -83,7 +83,8 @@ describe('interactive prompt', () => {
     const result = await shell(['add apt -d x', 'ex', 'add strife -y']);
     assert.deepEqual(await savedWords(), ['apt']);
     assert.equal(result.code, 0);
-    await shell(['q', 'add strife -y']);
+    const ambiguous = await shell(['q', 'quit', 'add strife -y']);
+    assert.match(ambiguous.stderr, /“q” is ambiguous: quit, quiz/);
     assert.deepEqual(await savedWords(), ['apt']);
   });
 

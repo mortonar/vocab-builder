@@ -155,15 +155,17 @@ function sameText(a: string, b: string): boolean {
  * Builds up to `count` true/false questions (default: one per word), each word asked
  * once. Roughly half show the word's real definition; the rest borrow a different
  * definition from another word. A word whose definition no other word differs from
- * is always asked as a true statement.
+ * is always asked as a true statement. `ask` limits which words are asked about
+ * (default: all of `words`); wrong definitions are still drawn from all of `words`.
  */
 export function createTrueFalseQuestions(
   words: readonly VocabWord[],
-  options: { count?: number; random?: RandomSource } = {},
+  options: { count?: number; random?: RandomSource; ask?: readonly VocabWord[] } = {},
 ): TrueFalseQuestion[] {
   const random = options.random ?? Math.random;
-  const count = Math.max(0, Math.min(options.count ?? words.length, words.length));
-  return shuffle(words, random)
+  const pool = options.ask ?? words;
+  const count = Math.max(0, Math.min(options.count ?? pool.length, pool.length));
+  return shuffle(pool, random)
     .slice(0, count)
     .map((word) => {
       const decoys = words.filter((other) => other.id !== word.id && !sameText(other.definition, word.definition));

@@ -4,6 +4,7 @@ import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import {
   addInputFromLookup,
   addWord,
+  MIN_WORDS_TO_QUIZ,
   findByWord,
   normalizeWord,
   prefixMatches,
@@ -22,6 +23,7 @@ import { complete, type CompletableCommand, type Completes } from './completion.
 import { definitionIndexes, formatMeanings, formatWordDetail, quizSummary, truncate } from './format.ts';
 import { createStyles, type CliIO, type Styles } from './io.ts';
 import { resolveDataPath } from './paths.ts';
+import { QUIZ_MODES, runQuiz, type QuizMode } from './quiz.ts';
 import { resolveCommand } from './resolveCommand.ts';
 import { BASH_SCRIPT, ZSH_SCRIPT } from './shellScripts.ts';
 import { FileVocabStorage, StorageError } from './storage.ts';
@@ -32,6 +34,8 @@ export interface CliDeps {
   dictionaryWords(prefix: string, limit: number): Promise<string[]>;
   generateId(): string;
   now(): number;
+  /** Randomness for quizzes (default Math.random); injectable for tests. */
+  random?: () => number;
 }
 
 type OptionValues = Record<string, string | boolean | undefined>;
@@ -317,6 +321,53 @@ const commands: Command[] = [
       ctx.print(heading);
       for (const line of formatMeanings(result.meanings, ctx.out)) ctx.print(line);
       if (!saved) ctx.print(ctx.out.dim(`Save it with: vocab add ${result.word}`));
+      return EXIT_OK;
+    },
+  },
+  {
+    name: 'quiz',
+    summary: 'Quiz yourself: match words to definitions, or true/false',
+    usage: 'vocab quiz [-m match|tf|mixed] [-c count]   (default: match, all words)',
+    options: {
+      mode: { type: 'string', short: 'm', default: 'match' },
+      count: { type: 'string', short: 'c' },
+    },
+    optionChoices: { mode: QUIZ_MODES },
+    takesWord: false,
+    async run(ctx, extra, values) {
+      if (extra) throw new UsageError(`quiz takes no word (got “${extra}”).`);
+      const mode = String(values.mode);
+      if (!(QUIZ_MODES as readonly string[]).includes(mode)) {
+        throw new UsageError(`Unknown mode “${mode}”: use ${QUIZ_MODES.join(', ')}.`);
+      }
+      let count: number | undefined;
+      if (values.count !== undefined) {
+        count = Number(values.count);
+        if (!Number.isInteger(count) || count < MIN_WORDS_TO_QUIZ) {
+          throw new UsageError(`--count must be a whole number of at least ${MIN_WORDS_TO_QUIZ}.`);
+        }
+      }
+      if (!ctx.io.interactive) {
+        ctx.warn('A quiz needs a terminal to answer in.');
+        return EXIT_FAIL;
+      }
+      const words = await ctx.loadWords();
+      if (Object.keys(words).length < MIN_WORDS_TO_QUIZ) {
+        ctx.warn(`Add at least ${MIN_WORDS_TO_QUIZ} words to your list before taking a quiz.`);
+        return EXIT_FAIL;
+      }
+      await runQuiz(
+        {
+          print: ctx.print,
+          warn: ctx.warn,
+          ask: (question) => ctx.io.ask(question),
+          styles: ctx.out,
+          save: ctx.saveWords,
+          random: ctx.deps.random,
+        },
+        words,
+        { mode: mode as QuizMode, count },
+      );
       return EXIT_OK;
     },
   },
