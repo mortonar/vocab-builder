@@ -1,11 +1,12 @@
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { normalizeTypedWord, withTypedWord } from '@vocab-builder/core';
 
 import { ClearButton } from '@/components/ClearButton';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { getSuggestions } from '@/services/wordSuggestions';
+import { confirmMissingWord, getSuggestions } from '@/services/wordSuggestions';
 
 interface TypeaheadInputProps {
   value: string;
@@ -53,9 +54,33 @@ export function TypeaheadInput({
     };
   }, [debouncedValue]);
 
-  const showDropdown = isFocused && !dismissed && suggestions.length > 0;
+  // A real word that the word list lacks, confirmed by the dictionary API. Checked after
+  // a longer pause in typing than the list lookup, to keep API calls down; only checked
+  // while the list is open, so a submitted search doesn't trigger a second request.
+  const [confirmedWord, setConfirmedWord] = useState<string | null>(null);
+  const wordToConfirm = useDebouncedValue(value, 400);
+  const listWanted = isFocused && !dismissed;
+
+  useEffect(() => {
+    if (!listWanted) return;
+    let cancelled = false;
+    confirmMissingWord(wordToConfirm)
+      .then((word) => {
+        if (!cancelled && word) setConfirmedWord(word);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [wordToConfirm, listWanted]);
+
+  const allSuggestions =
+    confirmedWord && confirmedWord === normalizeTypedWord(value)
+      ? withTypedWord(suggestions, confirmedWord)
+      : suggestions;
+  const showDropdown = listWanted && allSuggestions.length > 0;
   // Opening upwards, list the best match last so it sits next to the field.
-  const orderedSuggestions = dropdownPlacement === 'above' ? [...suggestions].reverse() : suggestions;
+  const orderedSuggestions = dropdownPlacement === 'above' ? [...allSuggestions].reverse() : allSuggestions;
 
   function closeDropdown() {
     setDismissed(true);

@@ -53,3 +53,32 @@ test.describe('Dictionary suggestion list', () => {
     await expect(page.getByTestId('typeahead-suggestions')).toBeVisible();
   });
 });
+
+test.describe('Words missing from the bundled word list', () => {
+  // "empath" and "empathx" aren't in the bundled word list; "empathetic" is.
+  test.beforeEach(async ({ page }) => {
+    await page.route('https://freedictionaryapi.com/**', (route) => {
+      const word = decodeURIComponent(new URL(route.request().url()).pathname.split('/').pop() ?? '');
+      const entries =
+        word === 'empath' ? [{ partOfSpeech: 'noun', senses: [{ definition: 'One who feels empathy.' }] }] : [];
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ word, entries }) });
+    });
+    await page.goto('/dictionary');
+  });
+
+  test('offers a typed word that the dictionary knows', async ({ page }) => {
+    await page.getByPlaceholder('Look up a word').fill('empath');
+    const list = page.getByTestId('typeahead-suggestions');
+    await expect(list.getByText('empath', { exact: true })).toBeVisible();
+    await expect(list.getByText('empathetic', { exact: true })).toBeVisible();
+  });
+
+  test('does not offer a typed non-word', async ({ page }) => {
+    const lookup = page.waitForRequest((request) => request.url().endsWith('/empathx'));
+    await page.getByPlaceholder('Look up a word').fill('empathx');
+    await lookup;
+    // Give the (empty) answer time to come back and render if it were going to.
+    await page.waitForTimeout(500);
+    await expect(page.getByTestId('typeahead-suggestions')).toBeHidden();
+  });
+});
