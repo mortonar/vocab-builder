@@ -37,18 +37,48 @@ export function prefixMatches(sortedWords: readonly string[], prefix: string, li
 }
 
 /**
- * Puts the word the user typed at the top of `suggestions` when the list doesn't already
- * start with it. The bundled word list is not exhaustive ("empath" is missing, for one),
- * so without this an exact word the user typed may not be offered at all.
- * Only word-like input (letters, with inner hyphens or apostrophes) is offered.
+ * The typed text, trimmed and lowercased, if it looks like a single word (letters, with
+ * inner hyphens or apostrophes); otherwise null.
  */
-export function withTypedWord(suggestions: readonly string[], typed: string, limit = 8): string[] {
+export function normalizeTypedWord(typed: string): string | null {
   const normalized = typed.trim().toLowerCase();
+  return /^[a-z]+(?:['-][a-z]+)*$/.test(normalized) ? normalized : null;
+}
+
+/**
+ * Puts `word` at the top of `suggestions` when the list doesn't already start with it.
+ * The bundled word list is not exhaustive ("empath" is missing, for one), so a word
+ * confirmed some other way (e.g. by the dictionary API) can be offered this way.
+ */
+export function withTypedWord(suggestions: readonly string[], word: string, limit = 8): string[] {
+  const normalized = normalizeTypedWord(word);
   if (limit <= 0) return [];
-  if (!/^[a-z]+(?:['-][a-z]+)*$/.test(normalized) || suggestions[0] === normalized) {
-    return suggestions.slice(0, limit);
-  }
-  return [normalized, ...suggestions.filter((word) => word !== normalized)].slice(0, limit);
+  if (!normalized || suggestions[0] === normalized) return suggestions.slice(0, limit);
+  return [normalized, ...suggestions.filter((w) => w !== normalized)].slice(0, limit);
+}
+
+/**
+ * Wraps a "is this a real word?" check with a cache, so each word is checked once.
+ * `check` returns undefined when it can't tell (e.g. offline); that answer counts as
+ * "no" for now and isn't cached, so a later call checks again.
+ */
+export function createWordCheck(
+  check: (word: string) => Promise<boolean | undefined>,
+): (word: string) => Promise<boolean> {
+  const cache = new Map<string, Promise<boolean | undefined>>();
+  return async (word) => {
+    let pending = cache.get(word);
+    if (!pending) {
+      pending = check(word).catch(() => undefined);
+      cache.set(word, pending);
+    }
+    const answer = await pending;
+    if (answer === undefined) {
+      if (cache.get(word) === pending) cache.delete(word);
+      return false;
+    }
+    return answer;
+  };
 }
 
 /**

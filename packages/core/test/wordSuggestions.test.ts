@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { createSuggester, lowerBound, prefixMatches, withTypedWord } from '../src/wordSuggestions.ts';
+import {
+  createSuggester,
+  createWordCheck,
+  lowerBound,
+  normalizeTypedWord,
+  prefixMatches,
+  withTypedWord,
+} from '../src/wordSuggestions.ts';
 
 const words = ['apple', 'apply', 'apt', 'banana', 'band', 'bandana', 'can'];
 
@@ -36,36 +43,79 @@ describe('prefixMatches', () => {
   });
 });
 
-describe('withTypedWord', () => {
-  it('offers a typed word that is missing from the list first', () => {
-    const matches = prefixMatches(['empathetic', 'empathic', 'empathy'], 'empath');
-    assert.deepEqual(withTypedWord(matches, 'empath'), ['empath', 'empathetic', 'empathic', 'empathy']);
+describe('normalizeTypedWord', () => {
+  it('accepts single words, with inner hyphens or apostrophes', () => {
+    assert.equal(normalizeTypedWord('  Empath '), 'empath');
+    assert.equal(normalizeTypedWord("o'clock"), "o'clock");
+    assert.equal(normalizeTypedWord('well-being'), 'well-being');
   });
 
-  it('offers the typed word even when nothing else matches', () => {
+  it('rejects anything else', () => {
+    for (const input of ['', '   ', 'two words', 'ab1', 'ab-', "'ab"]) {
+      assert.equal(normalizeTypedWord(input), null, input);
+    }
+  });
+});
+
+describe('withTypedWord', () => {
+  it('puts the word first', () => {
+    const matches = prefixMatches(['empathetic', 'empathic', 'empathy'], 'empath');
+    assert.deepEqual(withTypedWord(matches, 'empath'), ['empath', 'empathetic', 'empathic', 'empathy']);
     assert.deepEqual(withTypedWord([], 'doomscroll'), ['doomscroll']);
   });
 
-  it('leaves the list alone when it already starts with the typed word', () => {
+  it('leaves the list alone when it already starts with the word', () => {
     assert.deepEqual(withTypedWord(['band', 'bandana'], 'band'), ['band', 'bandana']);
   });
 
-  it('normalizes case and whitespace and does not duplicate', () => {
+  it('does not duplicate, and keeps within the limit', () => {
     assert.deepEqual(withTypedWord(['apple', 'apt'], '  APT '), ['apt', 'apple']);
-  });
-
-  it('keeps within the limit', () => {
     assert.deepEqual(withTypedWord(['ab', 'abc', 'abd'], 'a', 2), ['a', 'ab']);
     assert.deepEqual(withTypedWord(['ab'], 'a', 0), []);
   });
 
-  it('accepts inner hyphens and apostrophes but not other input', () => {
-    assert.deepEqual(withTypedWord([], "o'clock"), ["o'clock"]);
-    assert.deepEqual(withTypedWord([], 'well-being'), ['well-being']);
-    assert.deepEqual(withTypedWord([], ''), []);
-    assert.deepEqual(withTypedWord([], 'two words'), []);
+  it('ignores input that is not a word', () => {
     assert.deepEqual(withTypedWord(['abc'], 'ab1'), ['abc']);
-    assert.deepEqual(withTypedWord([], 'ab-'), []);
+  });
+});
+
+describe('createWordCheck', () => {
+  it('checks each word once', async () => {
+    const calls: string[] = [];
+    const isWord = createWordCheck(async (word) => {
+      calls.push(word);
+      return word === 'empath';
+    });
+    assert.equal(await isWord('empath'), true);
+    assert.equal(await isWord('empath'), true);
+    assert.equal(await isWord('empathx'), false);
+    assert.equal(await isWord('empathx'), false);
+    assert.deepEqual(calls, ['empath', 'empathx']);
+  });
+
+  it('shares an in-flight check', async () => {
+    let calls = 0;
+    const isWord = createWordCheck(async () => {
+      calls++;
+      return true;
+    });
+    assert.deepEqual(await Promise.all([isWord('a'), isWord('a')]), [true, true]);
+    assert.equal(calls, 1);
+  });
+
+  it('treats an unknown answer or a failure as "no" and checks again later', async () => {
+    const answers: (boolean | undefined | Error)[] = [undefined, new Error('offline'), true];
+    let calls = 0;
+    const isWord = createWordCheck(async () => {
+      const answer = answers[calls++];
+      if (answer instanceof Error) throw answer;
+      return answer;
+    });
+    assert.equal(await isWord('empath'), false);
+    assert.equal(await isWord('empath'), false);
+    assert.equal(await isWord('empath'), true);
+    assert.equal(await isWord('empath'), true);
+    assert.equal(calls, 3);
   });
 });
 
