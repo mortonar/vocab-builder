@@ -53,3 +53,12 @@ test.describe('Dictionary suggestion list', () => {
     await expect(page.getByTestId('typeahead-suggestions')).toBeVisible();
   });
 });
+
+test('offers the exact word typed even when the word list lacks it', async ({ page }) => {
+  await page.goto('/dictionary');
+  // "empath" isn't in the bundled word list, though "empathy" and others are.
+  await page.getByPlaceholder('Look up a word').fill('empath');
+  const list = page.getByTestId('typeahead-suggestions');
+  await expect(list.getByText('empath', { exact: true })).toBeVisible();
+  await expect(list.getByText('empathy', { exact: true })).toBeVisible();
+});

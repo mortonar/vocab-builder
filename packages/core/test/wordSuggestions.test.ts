@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { createSuggester, lowerBound, prefixMatches } from '../src/wordSuggestions.ts';
+import { createSuggester, lowerBound, prefixMatches, withTypedWord } from '../src/wordSuggestions.ts';
 
 const words = ['apple', 'apply', 'apt', 'banana', 'band', 'bandana', 'can'];
 
@@ -33,6 +33,39 @@ describe('prefixMatches', () => {
   it('returns nothing for an empty prefix or no match', () => {
     assert.deepEqual(prefixMatches(words, '   '), []);
     assert.deepEqual(prefixMatches(words, 'x'), []);
+  });
+});
+
+describe('withTypedWord', () => {
+  it('offers a typed word that is missing from the list first', () => {
+    const matches = prefixMatches(['empathetic', 'empathic', 'empathy'], 'empath');
+    assert.deepEqual(withTypedWord(matches, 'empath'), ['empath', 'empathetic', 'empathic', 'empathy']);
+  });
+
+  it('offers the typed word even when nothing else matches', () => {
+    assert.deepEqual(withTypedWord([], 'doomscroll'), ['doomscroll']);
+  });
+
+  it('leaves the list alone when it already starts with the typed word', () => {
+    assert.deepEqual(withTypedWord(['band', 'bandana'], 'band'), ['band', 'bandana']);
+  });
+
+  it('normalizes case and whitespace and does not duplicate', () => {
+    assert.deepEqual(withTypedWord(['apple', 'apt'], '  APT '), ['apt', 'apple']);
+  });
+
+  it('keeps within the limit', () => {
+    assert.deepEqual(withTypedWord(['ab', 'abc', 'abd'], 'a', 2), ['a', 'ab']);
+    assert.deepEqual(withTypedWord(['ab'], 'a', 0), []);
+  });
+
+  it('accepts inner hyphens and apostrophes but not other input', () => {
+    assert.deepEqual(withTypedWord([], "o'clock"), ["o'clock"]);
+    assert.deepEqual(withTypedWord([], 'well-being'), ['well-being']);
+    assert.deepEqual(withTypedWord([], ''), []);
+    assert.deepEqual(withTypedWord([], 'two words'), []);
+    assert.deepEqual(withTypedWord(['abc'], 'ab1'), ['abc']);
+    assert.deepEqual(withTypedWord([], 'ab-'), []);
   });
 });
 

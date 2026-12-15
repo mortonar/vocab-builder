@@ -37,6 +37,21 @@ export function prefixMatches(sortedWords: readonly string[], prefix: string, li
 }
 
 /**
+ * Puts the word the user typed at the top of `suggestions` when the list doesn't already
+ * start with it. The bundled word list is not exhaustive ("empath" is missing, for one),
+ * so without this an exact word the user typed may not be offered at all.
+ * Only word-like input (letters, with inner hyphens or apostrophes) is offered.
+ */
+export function withTypedWord(suggestions: readonly string[], typed: string, limit = 8): string[] {
+  const normalized = typed.trim().toLowerCase();
+  if (limit <= 0) return [];
+  if (!/^[a-z]+(?:['-][a-z]+)*$/.test(normalized) || suggestions[0] === normalized) {
+    return suggestions.slice(0, limit);
+  }
+  return [normalized, ...suggestions.filter((word) => word !== normalized)].slice(0, limit);
+}
+
+/**
  * Creates a suggester over a large, sorted, lowercase word list. Loading is lazy and
  * happens once; how the list is loaded is up to the caller (a bundler `import()` in the
  * app, a file read in the CLI), so this module stays platform-neutral.
