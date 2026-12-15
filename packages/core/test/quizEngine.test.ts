@@ -191,6 +191,23 @@ describe('createTrueFalseQuestions', () => {
     }
   });
 
+  it('asks only the given words, borrowing wrong definitions from the whole list', () => {
+    const words = makeWords(10);
+    const ask = words.slice(0, 2);
+    for (let seed = 0; seed < 20; seed++) {
+      const questions = createTrueFalseQuestions(words, { ask, random: seeded(seed) });
+      assert.deepEqual(questions.map((q) => q.wordId).sort(), ['w0', 'w1']);
+      for (const q of questions) assert.ok(words.some((w) => w.definition === q.shownDefinition));
+    }
+    const decoysUsed = new Set(
+      Array.from({ length: 50 }, (_, seed) => createTrueFalseQuestions(words, { ask, random: seeded(seed) }))
+        .flat()
+        .filter((q) => !q.isTrue)
+        .map((q) => q.shownDefinition),
+    );
+    assert.ok([...decoysUsed].some((d) => !ask.some((w) => w.definition === d)), 'decoys come from outside `ask` too');
+  });
+
   it('asks a true question when every other definition is identical', () => {
     const words = makeWords(3, () => 'Same meaning.');
     assert.ok(createTrueFalseQuestions(words, { random: () => 0 }).every((q) => q.isTrue));

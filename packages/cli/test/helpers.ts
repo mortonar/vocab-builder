@@ -44,7 +44,10 @@ export const FOUND_STRIFE: LookupResult = {
 export const DICTIONARY_WORDS = ['apt', 'aptitude', 'strife', 'strifeful', 'string', 'stringent'];
 
 /** Runs the CLI in-process against a temp data file, with a fake dictionary and scripted prompt answers. */
-export async function createHarness(dictionary: Record<string, LookupResult> = { strife: FOUND_STRIFE }): Promise<Harness> {
+export async function createHarness(
+  dictionary: Record<string, LookupResult> = { strife: FOUND_STRIFE },
+  extraDeps: Partial<CliDeps> = {},
+): Promise<Harness> {
   const dir = await mkdtemp(join(tmpdir(), 'vocab-cli-test-'));
   const dataPath = join(dir, 'words.json');
   const lookups: string[] = [];
@@ -60,6 +63,7 @@ export async function createHarness(dictionary: Record<string, LookupResult> = {
     },
     generateId: () => `id-${++ids}`,
     now: () => (clock += 1_000),
+    ...extraDeps,
   };
   function io(options: { answers?: (string | null)[]; interactive?: boolean; session?: CliIO['session'] } = {}) {
     let stdout = '';

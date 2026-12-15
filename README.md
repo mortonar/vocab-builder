@@ -90,10 +90,15 @@ Or run single commands from your shell:
 | `vocab list --sort weakest` | Sort by `alpha` (default), `recent` or `weakest` |
 | `vocab edit strife -n "think civil war"` | Change the definition (`-d`), part of speech (`-p`) or note (`-n`) |
 | `vocab rm strife` | Remove a word (asks first) |
+| `vocab quiz` | Match words to definitions in batches, like the app (type `1b`, or several: `1b 2a`) |
+| `vocab quiz -m tf -c 10` | 10 true/false questions; `-m mixed` splits your words between both kinds |
 | `vocab help` | All commands; `vocab help <command>` for options |
 
 Any unique prefix of a command works (`vocab lo strife`, `vocab sh strife`). An ambiguous one
 (`vocab l`) lists the matching commands instead of guessing.
+
+Quiz answers update each word's stats right away, shared with `vocab list --sort weakest`, so
+stopping a quiz early with `q` keeps what you answered.
 
 ### Tab completion in zsh and bash
 
