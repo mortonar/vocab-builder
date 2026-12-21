@@ -14,7 +14,7 @@ async function viewportHeight(page: Page) {
 
 test.describe('Search bars sit at the bottom of the screen', () => {
   test('My Words search is in the bottom part of the screen', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/words');
     const search = await box(page.getByPlaceholder('Search your words'));
     expect(search.y).toBeGreaterThan((await viewportHeight(page)) * 0.6);
   });
@@ -22,7 +22,7 @@ test.describe('Search bars sit at the bottom of the screen', () => {
   test('Dictionary search is in the bottom part of the screen, with suggestions opening above it', async ({
     page,
   }) => {
-    await page.goto('/dictionary');
+    await page.goto('/');
     const input = page.getByPlaceholder('Look up a word');
     const inputBox = await box(input);
     expect(inputBox.y).toBeGreaterThan((await viewportHeight(page)) * 0.6);

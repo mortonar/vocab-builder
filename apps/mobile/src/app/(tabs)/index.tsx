@@ -1,5 +1,5 @@
-import { VocabListScreen } from '@/screens/VocabListScreen';
+import { DictionaryScreen } from '@/screens/DictionaryScreen';
 
-export default function VocabListRoute() {
-  return <VocabListScreen />;
+export default function DictionaryRoute() {
+  return <DictionaryScreen />;
 }

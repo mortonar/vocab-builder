@@ -82,7 +82,7 @@ export function QuizSessionScreen() {
           </View>
         ))}
         <Pressable
-          onPress={() => router.replace('/')}
+          onPress={() => router.replace('/words')}
           style={[styles.doneButton, { backgroundColor: theme.backgroundSelected }]}
         >
           <Text style={[styles.doneButtonText, { color: theme.text }]}>Done</Text>

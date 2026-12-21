@@ -110,7 +110,7 @@ export function VocabListScreen() {
           {query.length > 0 ? <ClearButton onPress={() => setQuery('')} /> : null}
         </View>
         <Pressable
-          onPress={() => router.push('/dictionary')}
+          onPress={() => router.push('/')}
           style={[styles.addButton, { backgroundColor: theme.backgroundElement }]}
         >
           <Text style={[styles.addButtonText, { color: theme.text }]}>+ Add</Text>
