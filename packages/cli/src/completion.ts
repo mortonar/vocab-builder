@@ -3,7 +3,7 @@ import type { ParseArgsOptionsConfig } from 'node:util';
 import { resolveCommand } from './resolveCommand.ts';
 
 /** What a command's word argument completes from. */
-export type Completes = 'dictionary' | 'saved' | 'commands' | 'shells';
+export type Completes = 'dictionary' | 'saved' | 'commands' | 'shells' | 'files';
 
 export interface CompletableCommand {
   name: string;
@@ -18,7 +18,12 @@ export interface CompletionSource {
   savedWords(): Promise<string[]>;
   /** Dictionary words starting with `prefix` (lowercase), at most `limit`. */
   dictionaryWords(prefix: string, limit: number): Promise<string[]>;
+  /** File paths starting with `prefix` (the prompt lists them; shell scripts get FILES_MARKER). */
+  files(prefix: string): Promise<string[]>;
 }
+
+/** Printed by `vocab __complete` to tell the zsh/bash scripts to complete file names themselves. */
+export const FILES_MARKER = '__files__';
 
 export const GLOBAL_FLAGS = ['--data', '--help', '--version'];
 const DICTIONARY_LIMIT = 200;
@@ -63,7 +68,7 @@ export async function complete(
   }
 
   if (commandAt < 0) {
-    if (before[before.length - 1] === '--data') return []; // a file path: let the shell handle it
+    if (before[before.length - 1] === '--data') return source.files(current);
     if (current.startsWith('-')) return GLOBAL_FLAGS.filter(startsWith(current));
     return names.filter(startsWith(current)).sort();
   }
@@ -84,6 +89,7 @@ export async function complete(
     if (token.startsWith('-') && token.length > 1) pendingOption = token.includes('=') ? undefined : valueOption(token, options);
     else positionals++;
   }
+  if (pendingOption === 'data') return source.files(current);
   if (pendingOption) return (command.optionChoices?.[pendingOption] ?? []).filter(startsWith(current));
   if (current.startsWith('-')) return [...flagsFor(command.options), '--help'].filter(startsWith(current)).sort();
   if (positionals > 0) return [];
@@ -97,6 +103,8 @@ export async function complete(
       return names.filter(startsWith(current)).sort();
     case 'shells':
       return ['bash', 'zsh'].filter(startsWith(current));
+    case 'files':
+      return source.files(current);
     default:
       return [];
   }
