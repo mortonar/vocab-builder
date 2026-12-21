@@ -54,3 +54,6 @@ apps/*/android/
 
 # CLI release tarballs (npm run pack:cli)
 /dist-cli/
+
+# README screenshots (generated; published to the `screenshots` branch by CI)
+screenshots/out/
