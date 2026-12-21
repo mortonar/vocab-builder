@@ -5,6 +5,7 @@ import type { VocabWord } from '../src/types.ts';
 import {
   addInputFromLookup,
   addWord,
+  mergeWords,
   findByWord,
   getWord,
   normalizeWord,
@@ -166,5 +167,45 @@ describe('addInputFromLookup', () => {
   it('returns null for a missing index', () => {
     assert.equal(addInputFromLookup(found, 5, 0), null);
     assert.equal(addInputFromLookup(found, 0, 3), null);
+  });
+});
+
+describe('mergeWords', () => {
+  const entry = (id: string, word: string, extra: Partial<VocabWord> = {}): VocabWord => ({
+    id,
+    word,
+    definition: `def of ${word}`,
+    source: 'manual',
+    createdAt: 5,
+    stats: { correctCount: 2, incorrectCount: 1 },
+    ...extra,
+  });
+
+  it('adds new words with their stats and dates, skipping ones already in the list', () => {
+    const words = withWords('strife'); // id-1
+    const { words: merged, added, skipped } = mergeWords(
+      words,
+      [entry('x1', ' STRIFE '), entry('x2', 'Apt', { note: 'n' }), entry('x3', 'apt')],
+      { generateId: () => 'new' },
+    );
+    assert.deepEqual(added.map((w) => [w.id, w.word, w.note, w.stats.correctCount, w.createdAt]), [['x2', 'apt', 'n', 2, 5]]);
+    assert.deepEqual(skipped.map((w) => w.id), ['x1', 'x3']);
+    assert.deepEqual(Object.keys(merged).sort(), ['id-1', 'x2']);
+    assert.equal(merged['id-1'].definition, 'def of strife', 'existing entry untouched');
+    assert.equal(Object.keys(words).length, 1, 'input not mutated');
+  });
+
+  it('gives an entry a fresh id when its id is taken by a different word', () => {
+    let n = 0;
+    const words = withWords('strife'); // id-1
+    const { added } = mergeWords(words, [entry('id-1', 'apt')], { generateId: () => (n++ === 0 ? 'id-1' : 'fresh') });
+    assert.equal(added[0].id, 'fresh');
+  });
+
+  it('skips blank words and stores prototype-key ids as own properties', () => {
+    const { words, added, skipped } = mergeWords({}, [entry('a', '   '), entry('__proto__', 'odd')], { generateId: () => 'g' });
+    assert.equal(skipped.length, 1);
+    assert.equal(added[0].id, '__proto__');
+    assert.ok(Object.hasOwn(words, '__proto__'));
   });
 });

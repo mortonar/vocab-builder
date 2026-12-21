@@ -80,7 +80,7 @@ describe('interactive prompt', () => {
   });
 
   it('exits on exit/quit (also by prefix) without running later lines', async () => {
-    const result = await shell(['add apt -d x', 'ex', 'add strife -y']);
+    const result = await shell(['add apt -d x', 'exi', 'add strife -y']);
     assert.deepEqual(await savedWords(), ['apt']);
     assert.equal(result.code, 0);
     const ambiguous = await shell(['q', 'quit', 'add strife -y']);

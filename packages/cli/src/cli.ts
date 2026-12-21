@@ -1,4 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { access, readdir, readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 
 import {
@@ -6,9 +9,12 @@ import {
   addWord,
   MIN_WORDS_TO_QUIZ,
   findByWord,
+  mergeWords,
   normalizeWord,
+  parseVocabData,
   prefixMatches,
   removeWord,
+  serializeVocabData,
   restoreWord,
   updateWord,
   type AddWordInput,
@@ -19,7 +25,7 @@ import {
   type WordUpdates,
 } from '@vocab-builder/core';
 
-import { complete, type CompletableCommand, type Completes } from './completion.ts';
+import { complete, FILES_MARKER, type CompletableCommand, type Completes } from './completion.ts';
 import { definitionIndexes, formatMeanings, formatWordDetail, quizSummary, truncate } from './format.ts';
 import { createStyles, type CliIO, type Styles } from './io.ts';
 import { resolveDataPath } from './paths.ts';
@@ -67,6 +73,21 @@ interface Command extends CompletableCommand {
 
 /** Thrown for bad input; printed with the command's usage and exit code 2. */
 class UsageError extends Error {}
+
+/** Expands a leading `~/` (the prompt has no shell to do it) and resolves against cwd. */
+function userPath(io: CliIO, path: string): string {
+  const expanded = path === '~' || path.startsWith('~/') ? join(io.home ?? homedir(), path.slice(1)) : path;
+  return resolve(io.cwd, expanded);
+}
+
+async function exists(path: string): Promise<boolean> {
+  return access(path).then(
+    () => true,
+    () => false,
+  );
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 const EXIT_OK = 0;
 const EXIT_FAIL = 1;
@@ -253,6 +274,30 @@ const commands: Command[] = [
     },
   },
   {
+    name: 'export',
+    summary: 'Save your word list to a file (or print it), e.g. for a backup',
+    usage: 'vocab export [file] [-f]   (no file or - prints to stdout; -f overwrites an existing file)',
+    options: { force: { type: 'boolean', short: 'f' } },
+    takesWord: false,
+    completes: 'files',
+    async run(ctx, file, values) {
+      const words = await ctx.loadWords();
+      const count = plural(Object.keys(words).length, 'word');
+      if (!file || file === '-') {
+        ctx.io.stdout.write(serializeVocabData({ words }, 2) + '\n');
+        return EXIT_OK;
+      }
+      const path = userPath(ctx.io, file);
+      if (!values.force && (await exists(path))) {
+        ctx.warn(`${path} already exists. Use -f to overwrite it.`);
+        return EXIT_FAIL;
+      }
+      await new FileVocabStorage(path).save({ words });
+      ctx.print(`${ctx.out.green('Exported')} ${count} to ${path}`);
+      return EXIT_OK;
+    },
+  },
+  {
     name: 'help',
     summary: 'Show help for vocab or a command',
     usage: 'vocab help [command]',
@@ -261,6 +306,54 @@ const commands: Command[] = [
     completes: 'commands',
     async run(ctx, topic) {
       return printHelp(ctx, topic);
+    },
+  },
+  {
+    name: 'import',
+    summary: 'Add words from an exported file (keeps their stats)',
+    usage: 'vocab import <file> [--replace] [-y]   (default: add new words, skip ones you have; --replace swaps your whole list)',
+    options: { replace: { type: 'boolean' }, yes: { type: 'boolean', short: 'y' } },
+    takesWord: true,
+    completes: 'files',
+    async run(ctx, file, values) {
+      const path = userPath(ctx.io, file);
+      let incoming: VocabWord[];
+      try {
+        incoming = Object.values(parseVocabData(await readFile(path, 'utf8')).words);
+      } catch (error) {
+        const reason = (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'no such file' : (error as Error).message;
+        ctx.warn(`Couldn't import ${path}: ${reason}`);
+        return EXIT_FAIL;
+      }
+      const words = await ctx.loadWords();
+      const current = Object.keys(words).length;
+
+      if (values.replace) {
+        if (!values.yes) {
+          if (!ctx.io.interactive) {
+            ctx.warn('Not imported: add --yes to confirm replacing your list when not running in a terminal.');
+            return EXIT_FAIL;
+          }
+          if (!(await confirm(ctx, `Replace your ${plural(current, 'word')} with ${plural(incoming.length, 'word')} from ${file}?`))) {
+            ctx.print('Not imported.');
+            return EXIT_FAIL;
+          }
+        }
+        const { words: replaced, added } = mergeWords({}, incoming, ctx.deps);
+        await ctx.saveWords(replaced);
+        ctx.print(`${ctx.out.green('Replaced')} your list with ${plural(added.length, 'word')} from ${path}`);
+        return EXIT_OK;
+      }
+
+      const { words: merged, added, skipped } = mergeWords(words, incoming, ctx.deps);
+      if (added.length) await ctx.saveWords(merged);
+      ctx.print(`${ctx.out.green('Imported')} ${plural(added.length, 'new word')} from ${path}`);
+      if (skipped.length) {
+        const names = skipped.map((entry) => entry.word);
+        const shown = names.slice(0, 10).join(', ') + (names.length > 10 ? `, and ${names.length - 10} more` : '');
+        ctx.print(ctx.out.dim(`Skipped ${plural(skipped.length, 'word')} already in your list: ${shown}`));
+      }
+      return EXIT_OK;
     },
   },
   {
@@ -627,7 +720,13 @@ function dataPathFor(args: readonly string[], io: CliIO): string {
 }
 
 /** Completion candidates for a partial command line, using the user's words and the dictionary. */
-export async function completeLine(before: string[], current: string, io: CliIO, deps: CliDeps): Promise<string[]> {
+export async function completeLine(
+  before: string[],
+  current: string,
+  io: CliIO,
+  deps: CliDeps,
+  mode: 'prompt' | 'shell-script' = 'prompt',
+): Promise<string[]> {
   const storage = new FileVocabStorage(dataPathFor(before, io));
   return complete(before, current, availableCommands(Boolean(io.session)), {
     async savedWords() {
@@ -638,12 +737,29 @@ export async function completeLine(before: string[], current: string, io: CliIO,
       }
     },
     dictionaryWords: (prefix, limit) => deps.dictionaryWords(prefix, limit).catch(() => []),
+    files: (prefix) => (mode === 'shell-script' ? Promise.resolve([FILES_MARKER]) : listFiles(prefix, io)),
   });
+}
+
+/** Paths starting with `prefix`, for the prompt (directories end in /). Keeps a typed `~/`. */
+async function listFiles(prefix: string, io: CliIO): Promise<string[]> {
+  const slash = prefix.lastIndexOf('/');
+  const dirPart = slash >= 0 ? prefix.slice(0, slash + 1) : '';
+  const base = prefix.slice(slash + 1);
+  try {
+    const entries = await readdir(userPath(io, dirPart || '.'), { withFileTypes: true });
+    return entries
+      .filter((entry) => entry.name.startsWith(base) && (base.startsWith('.') || !entry.name.startsWith('.')))
+      .map((entry) => `${dirPart}${entry.name}${entry.isDirectory() ? '/' : ''}`)
+      .sort();
+  } catch {
+    return [];
+  }
 }
 
 async function runComplete(args: readonly string[], io: CliIO, deps: CliDeps): Promise<number> {
   const words = args[0] === '--' ? args.slice(1) : [...args];
   const current = words.pop() ?? '';
-  for (const candidate of await completeLine(words, current, io, deps)) io.stdout.write(`${candidate}\n`);
+  for (const candidate of await completeLine(words, current, io, deps, 'shell-script')) io.stdout.write(`${candidate}\n`);
   return EXIT_OK;
 }
