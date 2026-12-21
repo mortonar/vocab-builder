@@ -11,7 +11,7 @@ export const ZSH_SCRIPT = `#compdef vocab
 _vocab() {
   local -a candidates
   candidates=(\${(f)"$(vocab __complete -- "\${(@)words[2,CURRENT]}" 2>/dev/null)"})
-  if [[ \${words[CURRENT-1]} == --data ]]; then
+  if [[ \${candidates[1]} == __files__ ]]; then
     _files
   elif (( \${#candidates} )); then
     compadd -a candidates
@@ -34,12 +34,11 @@ export const BASH_SCRIPT = `# bash completion for vocab. Load it with:
 _vocab() {
   local IFS=$'\\n'
   local cur=\${COMP_WORDS[COMP_CWORD]}
-  if [[ \${COMP_WORDS[COMP_CWORD-1]} == --data ]]; then
-    COMPREPLY=($(compgen -f -- "$cur"))
-    return
-  fi
   COMPREPLY=($(vocab __complete -- "\${COMP_WORDS[@]:1:COMP_CWORD}" 2>/dev/null))
+  if [[ \${COMPREPLY[0]} == __files__ ]]; then
+    COMPREPLY=($(compgen -f -- "$cur"))
+  fi
 }
 
-complete -F _vocab vocab
+complete -o filenames -F _vocab vocab
 `;

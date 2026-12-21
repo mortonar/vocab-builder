@@ -147,3 +147,35 @@ export function addInputFromLookup(result: FoundLookup, meaningIndex = 0, defini
     source: 'api',
   };
 }
+
+export interface MergeResult {
+  words: WordMap;
+  /** Entries added, as stored (an entry gets a fresh id only if its id was taken). */
+  added: VocabWord[];
+  /** Incoming entries whose word was already in the list (or repeated in the import). */
+  skipped: VocabWord[];
+}
+
+/**
+ * Adds `incoming` entries (e.g. from an export file) to `words`, keeping their stats,
+ * notes and dates. A word already in the list (by normalized spelling) is skipped, never
+ * overwritten. An entry whose id is already used by a different word gets a new id.
+ */
+export function mergeWords(words: WordMap, incoming: readonly VocabWord[], deps: { generateId: () => string }): MergeResult {
+  let next = words;
+  const added: VocabWord[] = [];
+  const skipped: VocabWord[] = [];
+  for (const entry of incoming) {
+    const word = normalizeWord(entry.word);
+    if (!word || findByWord(next, word)) {
+      skipped.push(entry);
+      continue;
+    }
+    let id = entry.id;
+    while (!id || getWord(next, id)) id = deps.generateId();
+    const stored: VocabWord = { ...entry, id, word };
+    next = withEntry(next, stored);
+    added.push(stored);
+  }
+  return { words: next, added, skipped };
+}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -54,6 +54,29 @@ describe('bash completion script', { skip: !(await has('bash')) && 'bash not ins
     await run('bash', ['-c', script]);
     const { stdout: args } = await run('cat', [join(dir, 'args')]);
     assert.equal(args, '__complete\n--\n\n');
+  });
+});
+
+describe('bash completion script: file names', { skip: !(await has('bash')) && 'bash not installed' }, () => {
+  it('falls back to file completion when vocab answers with the files marker', async () => {
+    const filesDir = await mkdtemp(join(tmpdir(), 'vocab-files-'));
+    const fakeBin = join(filesDir, 'bin');
+    await mkdir(fakeBin);
+    await writeFile(join(fakeBin, 'vocab'), "#!/bin/sh\nprintf '__files__\\n'\n");
+    await chmod(join(fakeBin, 'vocab'), 0o755);
+    await writeFile(join(filesDir, 'backup.json'), '');
+    try {
+      const script = `
+        export PATH="${fakeBin}:$PATH"; cd "${filesDir}"
+        ${BASH_SCRIPT}
+        COMP_WORDS=(vocab import back); COMP_CWORD=2
+        _vocab
+        printf '%s|' "\${COMPREPLY[@]}"
+      `;
+      assert.equal((await run('bash', ['-c', script])).stdout, 'backup.json|');
+    } finally {
+      await rm(filesDir, { recursive: true, force: true });
+    }
   });
 });
 

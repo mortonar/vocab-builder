@@ -65,7 +65,12 @@ Your phone needs to be on the same Wi-Fi network/subnet as the machine running t
 It shares the dictionary lookup, word-list rules and quiz logic with the app through
 `@vocab-builder/core`, and has no other dependencies.
 
-Install it from a clone of this repo. The last command puts `vocab` on your PATH:
+Install the latest release from the
+[Releases page](https://github.com/mortonar/vocab-builder/releases?q=cli-v&expanded=true): each
+`vocab CLI` release lists its one-line `npm install -g <tarball URL>` command. Run the same
+command for a newer release to update.
+
+Or install from a clone of this repo. The last command puts `vocab` on your PATH:
 
 ```bash
 npm install
@@ -73,7 +78,7 @@ npm run build
 npm link -w packages/cli
 ```
 
-Or run it without linking: `npm run vocab -- <command>`.
+From a clone you can also run it without linking: `npm run vocab -- <command>`.
 
 Run `vocab` on its own for an interactive prompt: type commands without `vocab`, press Tab to
 complete commands, dictionary words (after `add` and `lookup`) and your saved words (after
@@ -90,6 +95,8 @@ Or run single commands from your shell:
 | `vocab list --sort weakest` | Sort by `alpha` (default), `recent` or `weakest` |
 | `vocab edit strife -n "think civil war"` | Change the definition (`-d`), part of speech (`-p`) or note (`-n`) |
 | `vocab rm strife` | Remove a word (asks first) |
+| `vocab export backup.json` | Save your list to a file (`vocab export` alone prints it) |
+| `vocab import backup.json` | Add the words from an exported file, with their stats; skips words you already have (`--replace` swaps your whole list) |
 | `vocab quiz` | Match words to definitions in batches, like the app (type `1b`, or several: `1b 2a`) |
 | `vocab quiz -m tf -c 10` | 10 true/false questions; `-m mixed` splits your words between both kinds |
 | `vocab help` | All commands; `vocab help <command>` for options |
@@ -121,6 +128,19 @@ Your words are saved to `~/.local/share/vocab-builder/words.json`, or under `$XD
 that's set. Override the location with `--data <file>` or `$VOCAB_DATA`. The file uses the same
 format as the app's storage. Saves are atomic, and a file that can't be read is never
 overwritten.
+
+
+### Releasing the CLI
+
+1. Bump `"version"` in `packages/cli/package.json` (in a PR, like any change).
+2. In the Actions tab, run the **CLI release** workflow on `main`.
+
+It builds and tests everything, packs `vocab-builder-cli-<version>.tgz`, checks that the
+tarball installs and runs, then publishes a `cli-v<version>` GitHub Release with the install
+command. `@vocab-builder/core` is bundled inside the tarball, since it isn't published to npm.
+CLI releases are pre-releases and never "latest", so Obtainium and other app updaters keep
+following the Android releases. To build the tarball locally: `npm run pack:cli` (written to
+`dist-cli/`).
 
 ## Android APK
 
