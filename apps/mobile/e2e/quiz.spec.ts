@@ -47,7 +47,7 @@ async function mockDictionaryApi(page: Page) {
 }
 
 async function addWord(page: Page, word: string) {
-  await page.goto('/dictionary');
+  await page.goto('/');
   await page.getByPlaceholder('Look up a word').fill(word);
   await page.getByText('Look up', { exact: true }).click();
   await page.getByText('+ Add to my words', { exact: true }).click();
@@ -83,7 +83,7 @@ async function completeQuiz(page: Page, definitions: Record<string, string>) {
 test.describe('Quiz setup', () => {
   test('prompts to add more words when there are fewer than two', async ({ page }) => {
     // Delete one of the two seeded words, leaving only one.
-    await page.goto('/');
+    await page.goto('/words');
     await page.getByText('ephemeral', { exact: true }).click();
     await page.getByText('Delete word', { exact: true }).click();
     await expect(page.getByText('ephemeral', { exact: true })).not.toBeVisible();

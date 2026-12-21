@@ -23,7 +23,7 @@ async function mockDictionaryApi(page: Page) {
 }
 
 async function lookUp(page: Page, word: string) {
-  await page.goto('/dictionary');
+  await page.goto('/');
   await page.getByPlaceholder('Look up a word').fill(word);
   await page.getByText('Look up', { exact: true }).click();
 }
@@ -90,7 +90,7 @@ test.describe('Dictionary lookup', () => {
       });
     });
 
-    await page.goto('/dictionary');
+    await page.goto('/');
     // Start a slow lookup, then start a faster one before the first resolves.
     await page.getByPlaceholder('Look up a word').fill('aardvark');
     await page.getByText('Look up', { exact: true }).click();
@@ -334,7 +334,7 @@ test.describe('Choosing a preferred definition', () => {
 
 test.describe('Clearing search input', () => {
   test('clears the word-list search field via the clear button', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/words');
     await page.getByPlaceholder('Search your words').fill('ephem');
     await expect(page.getByText('ubiquitous', { exact: true })).not.toBeVisible();
 
@@ -344,7 +344,7 @@ test.describe('Clearing search input', () => {
   });
 
   test('clears the dictionary lookup field via the clear button', async ({ page }) => {
-    await page.goto('/dictionary');
+    await page.goto('/');
     await page.getByPlaceholder('Look up a word').fill('example');
     await expect(page.getByPlaceholder('Look up a word')).toHaveValue('example');
 
@@ -357,14 +357,14 @@ test.describe('Adding words', () => {
   test('adds a looked-up word to the word list', async ({ page }) => {
     await addLookedUpWord(page, MOCK_WORD);
 
-    await page.goto('/');
+    await page.goto('/words');
     await expect(page.getByText(MOCK_WORD, { exact: true })).toBeVisible();
   });
 
   test('added words remain after a page reload', async ({ page }) => {
     await addLookedUpWord(page, MOCK_WORD);
 
-    await page.goto('/');
+    await page.goto('/words');
     await expect(page.getByText(MOCK_WORD, { exact: true })).toBeVisible();
 
     await page.reload();
@@ -411,7 +411,7 @@ test.describe('Adding words', () => {
 test.describe('Sorting the word list', () => {
   test('defaults to alphabetical order', async ({ page }) => {
     await addLookedUpWord(page, MOCK_WORD); // "serendipity" — sorts between the two seed words
-    await page.goto('/');
+    await page.goto('/words');
 
     const ephemeralBox = await page.getByText('ephemeral', { exact: true }).boundingBox();
     const serendipityBox = await page.getByText(MOCK_WORD, { exact: true }).boundingBox();
@@ -422,7 +422,7 @@ test.describe('Sorting the word list', () => {
 
   test('sorts newest-first', async ({ page }) => {
     await addLookedUpWord(page, MOCK_WORD);
-    await page.goto('/');
+    await page.goto('/words');
     await page.getByText('Newest', { exact: true }).click();
 
     const newestBox = await page.getByText(MOCK_WORD, { exact: true }).boundingBox();
@@ -464,7 +464,7 @@ test.describe('Sorting the word list', () => {
 
 test.describe('Deleting words', () => {
   test('deletes a word from the list immediately, with an undo option', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/words');
     await expect(page.getByText('ephemeral', { exact: true })).toBeVisible();
 
     await page.getByText('ephemeral', { exact: true }).click();
@@ -478,7 +478,7 @@ test.describe('Deleting words', () => {
   });
 
   test('undo restores a deleted word with its original data', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/words');
     await page.getByText('ephemeral', { exact: true }).click();
     await page.getByText('Delete word', { exact: true }).click();
     await expect(page.getByText('ephemeral', { exact: true })).not.toBeVisible();
@@ -498,7 +498,7 @@ test.describe('Deleting words', () => {
 
 test.describe('Notes on a word', () => {
   test('adds a note that persists across reload', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/words');
     await page.getByText('ephemeral', { exact: true }).click();
     const detail = page.getByTestId('word-detail-screen');
     await expect(detail.getByText('Add a note', { exact: true })).toBeVisible();
@@ -514,7 +514,7 @@ test.describe('Notes on a word', () => {
   });
 
   test('can edit and clear an existing note', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/words');
     await page.getByText('ephemeral', { exact: true }).click();
     const detail = page.getByTestId('word-detail-screen');
 

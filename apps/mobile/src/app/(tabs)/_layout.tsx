@@ -43,14 +43,15 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen
-        name="index"
+        name="words"
         options={{
           title: 'My Words',
           tabBarIcon: ({ focused }) => <TabIcon symbol="📖" focused={focused} />,
         }}
       />
+      {/* Dictionary is the index route, so it is the tab the app opens on. */}
       <Tabs.Screen
-        name="dictionary"
+        name="index"
         options={{
           title: 'Dictionary',
           tabBarIcon: ({ focused }) => <TabIcon symbol="🔍" focused={focused} />,

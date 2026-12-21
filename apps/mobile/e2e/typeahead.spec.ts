@@ -23,7 +23,7 @@ async function mockDictionaryApi(page: Page) {
 test.describe('Dictionary suggestion list', () => {
   test.beforeEach(async ({ page }) => {
     await mockDictionaryApi(page);
-    await page.goto('/dictionary');
+    await page.goto('/');
     await page.getByPlaceholder('Look up a word').fill('serendip');
     await expect(page.getByTestId('typeahead-suggestions')).toBeVisible();
   });
@@ -63,7 +63,7 @@ test.describe('Words missing from the bundled word list', () => {
         word === 'empath' ? [{ partOfSpeech: 'noun', senses: [{ definition: 'One who feels empathy.' }] }] : [];
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ word, entries }) });
     });
-    await page.goto('/dictionary');
+    await page.goto('/');
   });
 
   test('offers a typed word that the dictionary knows', async ({ page }) => {

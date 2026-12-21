@@ -28,7 +28,7 @@ async function openTab(page: Page, label: string) {
 test.describe('Search fields are independent', () => {
   test('a dictionary lookup does not fill in the My Words search', async ({ page }) => {
     await mockDictionaryApi(page);
-    await page.goto('/');
+    await page.goto('/words');
     await expect(page.getByPlaceholder('Search your words')).toBeVisible();
 
     await openTab(page, 'Dictionary');
@@ -42,7 +42,7 @@ test.describe('Search fields are independent', () => {
   });
 
   test('typing in the My Words search does not fill in the dictionary lookup', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/words');
     await page.getByPlaceholder('Search your words').fill('eph');
 
     await openTab(page, 'Dictionary');
