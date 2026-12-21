@@ -5,3 +5,4 @@ export * from './wordSuggestions.ts';
 export * from './id.ts';
 export * from './vocabOps.ts';
 export * from './vocabData.ts';
+export * from './selectedText.ts';

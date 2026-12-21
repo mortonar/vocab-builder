@@ -5,6 +5,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { UndoToast } from '@/components/UndoToast';
 import { useVocabStore } from '@/store/vocabStore';
 
+// Keeps the tabs underneath screens opened straight from a deep link (e.g. the text-selection
+// lookup), so leaving them lands in the app instead of an empty stack.
+export const unstable_settings = { anchor: '(tabs)' };
+
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const hasHydrated = useVocabStore((state) => state.hasHydrated);
@@ -20,6 +24,7 @@ export default function RootLayout() {
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               <Stack.Screen name="word/[id]" options={{ title: 'Word' }} />
               <Stack.Screen name="quiz/session" options={{ title: 'Quiz', headerBackVisible: false }} />
+              <Stack.Screen name="lookup" options={{ title: 'Look up', presentation: 'modal' }} />
             </Stack>
             <UndoToast />
           </View>

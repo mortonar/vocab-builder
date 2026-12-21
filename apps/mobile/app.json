@@ -28,6 +28,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/withProcessTextLookup",
       [
         "expo-splash-screen",
         {
