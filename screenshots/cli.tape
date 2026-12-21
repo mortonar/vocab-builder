@@ -46,7 +46,7 @@ Show
 Type "vocab"
 Sleep 400ms
 Enter
-Wait /vocab> $/
+Wait /vocab>$/
 Sleep 500ms
 Type "sh"
 Sleep 300ms
@@ -57,7 +57,7 @@ Sleep 300ms
 Tab
 Sleep 500ms
 Enter
-Wait /vocab> $/
+Wait /vocab>$/
 Sleep 1.5s
 Screenshot screenshots/out/cli/show.png
 

@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+
+import sampleData from '../../../screenshots/sample-words.json';
 
 /**
  * Captures the README screenshots of the web build. Every input is fixed so the images only
@@ -9,19 +8,11 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
  * lookups are mocked, and the clock and Math.random are pinned.
  */
 
-const REPO_ROOT = path.resolve(__dirname, '../../..');
-const OUT_DIR = path.join(REPO_ROOT, 'screenshots/out/web');
-const SAMPLE_DATA = readFileSync(path.join(REPO_ROOT, 'screenshots/sample-words.json'), 'utf8');
+const SAMPLE_DATA = JSON.stringify(sampleData);
 const STORAGE_KEY = 'vocab-builder/words';
-
-interface SampleWord {
-  word: string;
-  definition: string;
-}
-const SAMPLE_WORDS = Object.values(
-  (JSON.parse(SAMPLE_DATA) as { state: { words: Record<string, SampleWord> } }).state.words,
+const DEFINITIONS = Object.fromEntries(
+  Object.values(sampleData.state.words).map((entry) => [entry.word, entry.definition]),
 );
-const DEFINITIONS = Object.fromEntries(SAMPLE_WORDS.map((entry) => [entry.word, entry.definition]));
 
 /** A word that isn't in the sample list, so the Dictionary screen offers to add it. */
 const LOOKUP_RESPONSE = {
@@ -71,8 +62,10 @@ async function prepare(page: Page) {
 async function snap(page: Page, testInfo: TestInfo, name: string) {
   // Let layout and web fonts settle before capturing.
   await page.evaluate(() => document.fonts.ready);
+  // screenshots/out/web/ at the repo root, two levels up from the config in apps/mobile.
+  const configDir = testInfo.config.configFile!.replace(/[^/\\]+$/, '');
   await page.screenshot({
-    path: path.join(OUT_DIR, `${testInfo.project.name}-${name}.png`),
+    path: `${configDir}../../screenshots/out/web/${testInfo.project.name}-${name}.png`,
     animations: 'disabled',
     caret: 'hide',
   });
