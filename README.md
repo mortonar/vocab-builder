@@ -151,6 +151,20 @@ The APK is signed with React Native's default debug key, which is fine for your 
 and testers. Play Store releases need a real signing key (for example via an EAS production
 build).
 
+### Look up words from any app (Android)
+
+Highlight a word in any app (a browser, an e-reader, a chat) and pick **Vocab Builder** from the
+text-selection menu, next to Copy, Share and Define. Depending on the app, it may sit under the
+menu's **⋮** overflow. A lookup screen opens with the definition and an **Add to my words**
+button, and **Done** takes you back to the app you were reading.
+
+How it works: `apps/mobile/plugins/withProcessTextLookup.js` is an Expo config plugin. During
+`expo prebuild` it registers a small invisible activity for Android's `PROCESS_TEXT` intent. That
+activity turns the highlighted text into the deep link `vocabbuilder://lookup?word=…`, which opens
+the `lookup` route. You need a native build (the APK above, or `npx expo run:android`), since
+Expo Go doesn't run custom native code. On web, the same screen is available at
+`/lookup?word=…`.
+
 ## Checks
 
 The **Checks** workflow runs on every push to `main` and every pull request: TypeScript type
@@ -197,6 +211,7 @@ npm run lint
 
 ```
 apps/mobile/          Expo app (Android, iOS, Web)
+  plugins/            Expo config plugins (Android text-selection lookup)
   src/
     app/              Expo Router routes (file-based routing)
     screens/          Screen components rendered by routes
