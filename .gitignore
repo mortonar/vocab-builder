@@ -51,3 +51,6 @@ apps/mobile/example
 # generated native folders
 apps/*/ios/
 apps/*/android/
+
+# README screenshots (generated; published to the `screenshots` branch by CI)
+screenshots/out/

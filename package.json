@@ -16,6 +16,7 @@
     "typecheck": "npm run build -w packages/core && npm run typecheck --workspaces --if-present",
     "test": "npm run build && npm test --workspaces --if-present",
     "test:e2e": "npm run test:e2e -w apps/mobile",
+    "screenshots": "npm run screenshots -w apps/mobile",
     "vocab": "node packages/cli/dist/main.js"
   }
 }
