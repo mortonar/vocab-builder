@@ -351,6 +351,20 @@ test.describe('Clearing search input', () => {
     await page.getByLabel('Clear').click();
     await expect(page.getByPlaceholder('Look up a word')).toHaveValue('');
   });
+
+  test('focuses the dictionary lookup field after clearing, ready to type the next word', async ({ page }) => {
+    await page.goto('/');
+    const field = page.getByPlaceholder('Look up a word');
+    await field.fill(MOCK_WORD);
+    await field.press('Enter');
+    // Searching closes the keyboard by taking focus off the field.
+    await expect(field).not.toBeFocused();
+
+    await page.getByLabel('Clear').click();
+    await expect(field).toBeFocused();
+    await page.keyboard.type('next');
+    await expect(field).toHaveValue('next');
+  });
 });
 
 test.describe('Adding words', () => {

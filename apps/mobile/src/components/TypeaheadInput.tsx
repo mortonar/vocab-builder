@@ -1,5 +1,5 @@
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { normalizeTypedWord, withTypedWord } from '@vocab-builder/core';
 
 import { ClearButton } from '@/components/ClearButton';
@@ -92,6 +92,16 @@ export function TypeaheadInput({
     onChangeText(text);
   }
 
+  // Clearing means the user wants another word, so leave them ready to type it.
+  function handleClear() {
+    handleChangeText('');
+    const input = inputRef.current;
+    // Android's Back button hides the keyboard but leaves the field focused, and focus()
+    // does nothing on an already focused field. Blur first so the keyboard comes back.
+    if (Platform.OS === 'android' && input?.isFocused() && !Keyboard.isVisible()) input.blur();
+    input?.focus();
+  }
+
   return (
     <View style={styles.container}>
       <TextInput
@@ -120,7 +130,7 @@ export function TypeaheadInput({
         autoCapitalize="none"
         returnKeyType="search"
       />
-      {value.length > 0 ? <ClearButton onPress={() => handleChangeText('')} /> : null}
+      {value.length > 0 ? <ClearButton onPress={handleClear} /> : null}
       {showDropdown ? (
         <View
           testID="typeahead-suggestions"
