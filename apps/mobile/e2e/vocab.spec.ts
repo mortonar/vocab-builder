@@ -343,6 +343,19 @@ test.describe('Clearing search input', () => {
     await expect(page.getByText('ubiquitous', { exact: true })).toBeVisible();
   });
 
+  test('focuses the word-list search field after clearing, ready to type the next search', async ({ page }) => {
+    await page.goto('/words');
+    const field = page.getByPlaceholder('Search your words');
+    await field.fill('ephem');
+    await field.blur();
+    await expect(field).not.toBeFocused();
+
+    await page.getByLabel('Clear').click();
+    await expect(field).toBeFocused();
+    await page.keyboard.type('ubi');
+    await expect(field).toHaveValue('ubi');
+  });
+
   test('clears the dictionary lookup field via the clear button', async ({ page }) => {
     await page.goto('/');
     await page.getByPlaceholder('Look up a word').fill('example');
