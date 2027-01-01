@@ -3,7 +3,8 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import sampleData from '../../../screenshots/sample-words.json';
 
 /**
- * Captures the README screenshots of the web build. Every input is fixed so the images only
+ * Captures the README screenshots of the web build, in dark mode (set by colorScheme in
+ * playwright.screenshots.config.ts). Every input is fixed so the images only
  * change when the UI does: the word list comes from screenshots/sample-words.json, dictionary
  * lookups are mocked, and the clock and Math.random are pinned.
  */
@@ -104,14 +105,6 @@ test('word list', async ({ page }, testInfo) => {
   await snap(page, testInfo, 'word-list');
 });
 
-test('word list, dark mode', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'phone', 'Dark mode is captured on the phone layout only.');
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto('/words');
-  await expect(page.getByText('serendipity', { exact: true })).toBeVisible();
-  await snap(page, testInfo, 'word-list-dark');
-});
-
 test('word detail', async ({ page }, testInfo) => {
   await page.goto('/words');
   await page.getByText('laconic', { exact: true }).click();
@@ -126,6 +119,7 @@ test('dictionary lookup', async ({ page }, testInfo) => {
   // Wait for the debounced suggestions to open, so looking up reliably closes them.
   const suggestion = page.getByText('halcyonic', { exact: true });
   await expect(suggestion).toBeVisible();
+  await snap(page, testInfo, 'suggestions');
   await page.getByText('Look up', { exact: true }).click();
   await expect(page.getByText('+ Add to my words', { exact: true })).toBeVisible();
   await expect(suggestion).toBeHidden();
