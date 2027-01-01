@@ -1,0 +1,155 @@
+{
+  "state": {
+    "words": {
+      "00000000-0000-4000-8000-000000000001": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "word": "ephemeral",
+        "definition": "Lasting for a very short time.",
+        "partOfSpeech": "adjective",
+        "phonetic": "/ɪˈfɛm(ə)ɹəl/",
+        "example": "Fashions are ephemeral.",
+        "synonyms": [
+          "fleeting",
+          "transient",
+          "momentary"
+        ],
+        "source": "api",
+        "createdAt": 1793890800000,
+        "stats": {
+          "correctCount": 5,
+          "incorrectCount": 1
+        }
+      },
+      "00000000-0000-4000-8000-000000000002": {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "word": "ubiquitous",
+        "definition": "Present, appearing, or found everywhere.",
+        "partOfSpeech": "adjective",
+        "phonetic": "/juːˈbɪkwɪtəs/",
+        "example": "Smartphones have become ubiquitous.",
+        "synonyms": [
+          "omnipresent",
+          "pervasive"
+        ],
+        "source": "api",
+        "createdAt": 1794150000000,
+        "stats": {
+          "correctCount": 4,
+          "incorrectCount": 0
+        }
+      },
+      "00000000-0000-4000-8000-000000000003": {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "word": "laconic",
+        "definition": "Using very few words.",
+        "partOfSpeech": "adjective",
+        "phonetic": "/ləˈkɒnɪk/",
+        "example": "His laconic reply ended the conversation.",
+        "synonyms": [
+          "terse",
+          "succinct",
+          "pithy"
+        ],
+        "source": "api",
+        "createdAt": 1794409200000,
+        "stats": {
+          "correctCount": 2,
+          "incorrectCount": 3
+        },
+        "note": "Think Spartans (Laconia)."
+      },
+      "00000000-0000-4000-8000-000000000004": {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "word": "mellifluous",
+        "definition": "Sweet or musical; pleasant to hear.",
+        "partOfSpeech": "adjective",
+        "phonetic": "/məˈlɪfluəs/",
+        "example": "Her mellifluous voice filled the hall.",
+        "synonyms": [
+          "dulcet",
+          "melodious"
+        ],
+        "source": "api",
+        "createdAt": 1794668400000,
+        "stats": {
+          "correctCount": 3,
+          "incorrectCount": 1
+        }
+      },
+      "00000000-0000-4000-8000-000000000005": {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "word": "quixotic",
+        "definition": "Extremely idealistic; unrealistic and impractical.",
+        "partOfSpeech": "adjective",
+        "phonetic": "/kwɪkˈsɒtɪk/",
+        "example": "A quixotic quest to fix every typo on the internet.",
+        "synonyms": [
+          "idealistic",
+          "romantic"
+        ],
+        "source": "api",
+        "createdAt": 1794927600000,
+        "stats": {
+          "correctCount": 1,
+          "incorrectCount": 2
+        }
+      },
+      "00000000-0000-4000-8000-000000000006": {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "word": "strife",
+        "definition": "Angry or bitter disagreement; conflict.",
+        "partOfSpeech": "noun",
+        "phonetic": "/stɹaɪf/",
+        "example": "Years of civil strife.",
+        "synonyms": [
+          "conflict",
+          "discord"
+        ],
+        "source": "api",
+        "createdAt": 1795186800000,
+        "stats": {
+          "correctCount": 2,
+          "incorrectCount": 2
+        }
+      },
+      "00000000-0000-4000-8000-000000000007": {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "word": "serendipity",
+        "definition": "Finding something good without looking for it.",
+        "partOfSpeech": "noun",
+        "phonetic": "/ˌsɛɹ.ənˈdɪp.ɪ.ti/",
+        "example": "By pure serendipity, we met again in Lisbon.",
+        "synonyms": [
+          "chance",
+          "fluke",
+          "luck"
+        ],
+        "source": "api",
+        "createdAt": 1795446000000,
+        "stats": {
+          "correctCount": 0,
+          "incorrectCount": 0
+        }
+      },
+      "00000000-0000-4000-8000-000000000008": {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "word": "gregarious",
+        "definition": "Fond of company; sociable.",
+        "partOfSpeech": "adjective",
+        "phonetic": "/ɡɹɪˈɡɛəɹ.i.əs/",
+        "example": "A gregarious host who knew every guest by name.",
+        "synonyms": [
+          "sociable",
+          "outgoing"
+        ],
+        "source": "api",
+        "createdAt": 1795705200000,
+        "stats": {
+          "correctCount": 1,
+          "incorrectCount": 0
+        }
+      }
+    }
+  },
+  "version": 0
+}
