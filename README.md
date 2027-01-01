@@ -23,7 +23,7 @@ the `vocab` command-line app in `packages/cli` also uses. Run the commands below
   <tr>
     <td><img src="https://raw.githubusercontent.com/mortonar/vocab-builder/screenshots/web/phone-quiz.png" width="200" alt="Matching quiz"></td>
     <td><img src="https://raw.githubusercontent.com/mortonar/vocab-builder/screenshots/web/phone-quiz-results.png" width="200" alt="Quiz results"></td>
-    <td><img src="https://raw.githubusercontent.com/mortonar/vocab-builder/screenshots/web/phone-word-list-dark.png" width="200" alt="Word list in dark mode"></td>
+    <td><img src="https://raw.githubusercontent.com/mortonar/vocab-builder/screenshots/web/phone-suggestions.png" width="200" alt="Word suggestions while typing"></td>
   </tr>
 </table>
 
@@ -250,7 +250,7 @@ npx playwright test --headed    # watch it run in a real browser window
 ### Screenshots
 
 The **Screenshots** workflow (`.github/workflows/screenshots.yml`) regenerates the images at the
-top of this README:
+top of this README, all in dark mode:
 
 - Web app, phone and desktop layouts: Playwright, `apps/mobile/screenshots/app.screenshots.ts`
 - `vocab` CLI: [VHS](https://github.com/charmbracelet/vhs), `screenshots/cli.tape`
