@@ -32,7 +32,10 @@ export async function completePromptLine(
   const candidates = await completeLine([...globalArgs, ...tokens], current, io, deps);
   const replaced = line.slice(currentStart);
   // A single match gets a trailing space so the next word can be typed right away.
-  const shown = candidates.map((candidate) => quoteForPrompt(candidate) + (candidates.length === 1 ? ' ' : ''));
+  // (Not after a directory, so the path can be continued.)
+  const shown = candidates.map(
+    (candidate) => quoteForPrompt(candidate) + (candidates.length === 1 && !candidate.endsWith('/') ? ' ' : ''),
+  );
   return [shown, replaced];
 }
 

@@ -37,7 +37,7 @@ describe('completing words', () => {
     assert.deepEqual(await completeArgs(['show'], 'str'), ['strife', 'stringent']);
     assert.deepEqual(await completeArgs(['sh'], 'STRI'), ['strife', 'stringent']);
     assert.deepEqual(await completeArgs(['rm'], ''), ['ad hoc', 'strife', 'stringent']);
-    assert.deepEqual(await completeArgs(['e'], 'ad'), ['ad hoc']);
+    assert.deepEqual(await completeArgs(['ed'], 'ad'), ['ad hoc']);
   });
 
   it('uses the dictionary for add and lookup, but not for an empty word', async () => {

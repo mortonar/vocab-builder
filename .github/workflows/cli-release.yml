@@ -1,0 +1,88 @@
+name: CLI release
+
+# Publishes the `vocab` CLI as a GitHub Release with an installable tarball:
+#   npm install -g https://github.com/<owner>/<repo>/releases/download/cli-v<version>/vocab-builder-cli-<version>.tgz
+#
+# Run it from the Actions tab ("Run workflow" on main) after bumping "version" in
+# packages/cli/package.json. Tags are cli-v<version>, which the Android workflow's
+# v* tag trigger doesn't match. CLI releases are marked as pre-releases and never
+# "latest", so app updaters that follow the newest release (Obtainium) keep seeing
+# the APK releases.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cli-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, test and publish the CLI
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # create the release and its tag
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Read the CLI version
+        id: version
+        run: echo "version=$(node -p "require('./packages/cli/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Check this version hasn't been released
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: cli-v${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::$TAG is already released. Bump \"version\" in packages/cli/package.json first."
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build and test
+        run: npm test
+
+      - name: Pack the CLI
+        run: node packages/cli/scripts/pack.mjs out
+
+      - name: Test installing the tarball
+        run: packages/cli/scripts/smoke-install.sh out/*.tgz
+
+      - name: Publish release
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: cli-v${{ steps.version.outputs.version }}
+          name: vocab CLI ${{ steps.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          make_latest: false
+          files: out/*.tgz
+          fail_on_unmatched_files: true
+          body: |
+            The `vocab` command-line app for macOS and Linux (needs Node.js 22.18 or newer).
+
+            Install or update:
+            ```
+            npm install -g https://github.com/${{ github.repository }}/releases/download/cli-v${{ steps.version.outputs.version }}/vocab-builder-cli-${{ steps.version.outputs.version }}.tgz
+            ```
+
+            Then run `vocab help`. Usage and tab-completion setup: https://github.com/${{ github.repository }}#command-line-app-vocab
+
+            This is a CLI release (no APK), so it's marked as a pre-release to keep app updaters on the Android releases.

@@ -162,7 +162,8 @@ describe('show, list, edit, rm', () => {
   });
 
   it('edit changes fields and clears with an empty value', async () => {
-    assert.equal((await h.run(['e', 'apt', '-d', 'Suitable.', '-n', 'adroit'])).code, 0);
+    assert.match((await h.run(['e', 'apt', '-d', 'x'])).stderr, /ambiguous: edit, export/);
+    assert.equal((await h.run(['ed', 'apt', '-d', 'Suitable.', '-n', 'adroit'])).code, 0);
     let entry = (await saved()).find((w) => w.word === 'apt')!;
     assert.deepEqual([entry.definition, entry.note], ['Suitable.', 'adroit']);
     await h.run(['edit', 'apt', '-n', '']);

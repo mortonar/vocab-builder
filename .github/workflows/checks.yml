@@ -1,7 +1,7 @@
 name: Checks
 
 # Fast checks on every push to main and every pull request:
-# type check, unit tests, Expo's project health check, and a dependency security audit.
+# type check, unit tests, CLI packaging, Expo's project health check, and a dependency security audit.
 
 on:
   push:
@@ -44,6 +44,11 @@ jobs:
 
       - name: Unit tests (packages)
         run: npm test
+
+      - name: Pack the CLI and test installing it
+        run: |
+          node packages/cli/scripts/pack.mjs "$RUNNER_TEMP/cli"
+          packages/cli/scripts/smoke-install.sh "$RUNNER_TEMP"/cli/*.tgz
 
       - name: Expo doctor
         working-directory: apps/mobile
