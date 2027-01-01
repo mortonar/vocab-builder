@@ -7,6 +7,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { confirmMissingWord, getSuggestions } from '@/services/wordSuggestions';
+import { focusInput } from '@/utils/focusInput';
 
 interface TypeaheadInputProps {
   value: string;
@@ -92,6 +93,12 @@ export function TypeaheadInput({
     onChangeText(text);
   }
 
+  // Clearing means the user wants another word, so leave them ready to type it.
+  function handleClear() {
+    handleChangeText('');
+    focusInput(inputRef.current);
+  }
+
   return (
     <View style={styles.container}>
       <TextInput
@@ -120,7 +127,7 @@ export function TypeaheadInput({
         autoCapitalize="none"
         returnKeyType="search"
       />
-      {value.length > 0 ? <ClearButton onPress={() => handleChangeText('')} /> : null}
+      {value.length > 0 ? <ClearButton onPress={handleClear} /> : null}
       {showDropdown ? (
         <View
           testID="typeahead-suggestions"

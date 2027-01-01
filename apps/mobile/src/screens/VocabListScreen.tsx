@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
@@ -9,6 +9,7 @@ import { WordListItem } from '@/components/WordListItem';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useVocabStore } from '@/store/vocabStore';
+import { focusInput } from '@/utils/focusInput';
 import type { VocabWord } from '@vocab-builder/core';
 
 type SortMode = 'alpha' | 'newest' | 'practice';
@@ -33,6 +34,7 @@ export function VocabListScreen() {
   const headerHeight = useHeaderHeight();
   const words = useVocabStore((state) => state.words);
   const [query, setQuery] = useState('');
+  const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [sortMode, setSortMode] = useState<SortMode>('alpha');
 
   const sortedWords = useMemo(() => {
@@ -47,6 +49,12 @@ export function VocabListScreen() {
     if (!normalized) return sortedWords;
     return sortedWords.filter((entry) => entry.word.includes(normalized));
   }, [sortedWords, query]);
+
+  // Clearing means the user wants another search, so leave them ready to type it.
+  function handleClear() {
+    setQuery('');
+    focusInput(searchRef.current);
+  }
 
   return (
     <KeyboardAvoidingView
@@ -96,6 +104,7 @@ export function VocabListScreen() {
       <View style={styles.bottomBar}>
         <View style={styles.searchWrap}>
           <TextInput
+            ref={searchRef}
             value={query}
             onChangeText={setQuery}
             // Keep Android autofill out: it otherwise copies text between the app's fields.
@@ -107,7 +116,7 @@ export function VocabListScreen() {
             autoCorrect={false}
             autoCapitalize="none"
           />
-          {query.length > 0 ? <ClearButton onPress={() => setQuery('')} /> : null}
+          {query.length > 0 ? <ClearButton onPress={handleClear} /> : null}
         </View>
         <Pressable
           onPress={() => router.push('/')}
