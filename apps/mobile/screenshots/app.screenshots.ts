@@ -99,7 +99,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('word list', async ({ page }, testInfo) => {
-  await page.goto('/');
+  await page.goto('/words');
   await expect(page.getByText('serendipity', { exact: true })).toBeVisible();
   await snap(page, testInfo, 'word-list');
 });
@@ -107,20 +107,20 @@ test('word list', async ({ page }, testInfo) => {
 test('word list, dark mode', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone', 'Dark mode is captured on the phone layout only.');
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto('/');
+  await page.goto('/words');
   await expect(page.getByText('serendipity', { exact: true })).toBeVisible();
   await snap(page, testInfo, 'word-list-dark');
 });
 
 test('word detail', async ({ page }, testInfo) => {
-  await page.goto('/');
+  await page.goto('/words');
   await page.getByText('laconic', { exact: true }).click();
   await expect(page.getByTestId('word-detail-screen').getByText('Think Spartans (Laconia).')).toBeVisible();
   await snap(page, testInfo, 'word-detail');
 });
 
 test('dictionary lookup', async ({ page }, testInfo) => {
-  await page.goto('/dictionary');
+  await page.goto('/');
   const input = page.getByPlaceholder('Look up a word');
   await input.fill('halcyon');
   // Wait for the debounced suggestions to open, so looking up reliably closes them.
